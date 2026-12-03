@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>审翼通 AuditPro · 审计项目管理系统</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- ECharts 5 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <!-- Inter & Noto Sans SC Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            elBlue: '#409EFF',
+            elBlueLight: '#ECF5FF',
+            finBlue: '#1E3A8A',
+            sidebarDark: '#1D2939',
+            sidebarHover: '#29384D',
+            bgGray: '#F5F7FA',
+            borderLight: '#E4E7ED',
+            textMain: '#303133',
+            textRegular: '#606266',
+            textSecondary: '#909399',
+          },
+          fontFamily: {
+            sans: ['Inter', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F5F7FA;
+      color: #303133;
+      font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .el-card {
+      background: #FFFFFF;
+      border: 1px solid #EBEEF5;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0, 21, 41, 0.04);
+      transition: box-shadow 0.2s ease;
+    }
+    .el-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 21, 41, 0.06);
+    }
+    .nav-item.active {
+      background-color: #409EFF;
+      color: #FFFFFF;
+    }
+    .nav-item:not(.active):hover {
+      background-color: #29384D;
+      color: #FFFFFF;
+    }
+    .el-table th {
+      background-color: #F5F7FA;
+      color: #606266;
+      font-weight: 600;
+      font-size: 13px;
+      border-bottom: 1px solid #EBEEF5;
+    }
+    .el-table td {
+      border-bottom: 1px solid #EBEEF5;
+      font-size: 13px;
+    }
+    .el-table tbody tr:hover {
+      background-color: #F5F7FA;
+    }
+    /* Toast animation */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter { animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex text-sm antialiased">
+
+  <!-- Toast Container (Element Plus Style) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Left Collapsible Sidebar -->
+  <aside id="sidebar" class="w-60 bg-[#1D2939] text-slate-300 flex flex-col shrink-0 transition-all duration-300 z-30">
+    <!-- Brand Logo -->
+    <div class="h-16 flex items-center justify-between px-4 border-b border-slate-700/60 shrink-0">
+      <div class="flex items-center gap-2.5 overflow-hidden">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#409EFF] to-[#1E3A8A] flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div class="sidebar-text whitespace-nowrap">
+          <div class="text-white font-bold text-base tracking-wide leading-tight">审翼通 AuditPro</div>
+          <div class="text-[11px] text-slate-400">审计项目管理系统</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="flex-1 py-4 px-2.5 space-y-1.5 overflow-y-auto">
+      <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
+        <span class="sidebar-text whitespace-nowrap">经营驾驶舱</span>
+      </button>
+      <button onclick="switchView('projects')" id="nav-projects" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        <span class="sidebar-text whitespace-nowrap">项目立项与台账</span>
+      </button>
+      <button onclick="switchView('workload')" id="nav-workload" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="sidebar-text whitespace-nowrap">人员负荷统计</span>
+      </button>
+      <button onclick="switchView('finance')" id="nav-finance" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="sidebar-text whitespace-nowrap">产值核算与回款</span>
+      </button>
+      <button onclick="switchView('archive')" id="nav-archive" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+        <span class="sidebar-text whitespace-nowrap">审计底稿与归档</span>
+      </button>
+    </nav>
+
+    <!-- Collapse Button & Role Badge -->
+    <div class="p-3 border-t border-slate-700/60">
+      <button onclick="toggleSidebar()" class="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs transition-colors">
+        <svg id="collapse-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        <span class="sidebar-text">收起侧边栏</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Right Area -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <!-- Top Header Toolbar -->
+    <header class="h-16 bg-white border-b border-[#E4E7ED] px-5 flex items-center justify-between gap-3 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
+      <!-- Left: Breadcrumb -->
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-slate-400 hidden sm:inline">审翼通</span>
+        <span class="text-slate-300 hidden sm:inline">/</span>
+        <span id="header-breadcrumb" class="font-semibold text-[#303133] truncate">经营驾驶舱</span>
+        <span id="role-scope-badge" class="hidden md:inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-[#1E3A8A] border border-blue-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#409EFF]"></span>
+          全所数据与绝密底稿权限
+        </span>
+      </div>
+
+      <!-- Right: Global Filters + Role Switcher + Quick Actions -->
+      <div class="flex items-center gap-2.5 flex-wrap justify-end">
+        <select id="global-year" onchange="onGlobalFilterChange()" class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]">
+          <option value="2026" selected>2026 年度</option>
+          <option value="2025">2025 年度</option>
+        </select>
+
+        <select id="global-dept" onchange="onGlobalFilterChange()" class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]">
+          <option value="ALL" selected>全部业务部门</option>
+          <option value="审计一部">审计一部</option>
+          <option value="审计二部">审计二部</option>
+          <option value="财税鉴证部">财税鉴证部</option>
+          <option value="内控咨询部">内控咨询部</option>
+        </select>
+
+        <div class="h-4 w-[1px] bg-slate-200 hidden sm:block"></div>
+
+        <!-- Role Switcher -->
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-[#DCDFE6] rounded-md px-2 h-8">
+          <span class="text-[11px] text-slate-400 hidden lg:inline">视角:</span>
+          <select id="global-role" onchange="onRoleChange()" class="bg-transparent text-xs font-medium text-[#1E3A8A] focus:outline-none cursor-pointer">
+            <option value="partner" selected>管理合伙人</option>
+            <option value="manager">项目经理</option>
+            <option value="reviewer">质控复核人</option>
+            <option value="assistant">审计助理</option>
+          </select>
+        </div>
+
+        <button onclick="openNewProjectModal()" class="h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium flex items-center gap-1 shadow-sm transition-colors">
+          <span>+ 新建立项</span>
+        </button>
+
+        <button onclick="exportProjectsCSV()" class="h-8 px-3 rounded-md bg-white hover:bg-slate-50 text-[#606266] border border-[#DCDFE6] text-xs font-medium flex items-center gap-1 transition-colors">
+          <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span class="hidden sm:inline">导出Excel报表</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 overflow-y-auto p-5 space-y-5">
+
+      <!-- ==================== VIEW 1: 经营驾驶舱 ==================== -->
+      <section id="view-dashboard" class="space-y-5">
+        <!-- 5 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <!-- KPI 1 -->
+          <div class="el-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#909399]">在审项目总数</span>
+              <div class="w-8 h-8 rounded-lg bg-blue-50 text-[#409EFF] flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="kpi-total-projects" class="text-2xl font-bold text-[#303133]">48</span>
+              <span class="text-xs text-[#909399]">个</span>
+              <span class="ml-auto text-[11px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 font-medium">+14.2% 同比</span>
+            </div>
+            <div id="kpi-project-sub" class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#606266]">
+              <span>外勤中 <b class="text-[#409EFF]">18</b></span>
+              <span>复核中 <b class="text-amber-500">12</b></span>
+              <span class="text-rose-500 font-medium">逾期 3</span>
+            </div>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="el-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#909399]">年度累计确认产值</span>
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-[#1E3A8A] flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-sm font-semibold text-[#1E3A8A]">¥</span>
+              <span id="kpi-output-val" class="text-2xl font-bold text-[#303133]">2,486.5</span>
+              <span class="text-xs text-[#909399]">万</span>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100">
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-[#909399]">年度目标达成率</span>
+                <span id="kpi-output-rate" class="font-semibold text-[#409EFF]">82.9%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="kpi-output-bar" class="h-full bg-gradient-to-r from-[#409EFF] to-[#1E3A8A] rounded-full" style="width: 82.9%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="el-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#909399]">累计回款金额与回款率</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-sm font-semibold text-emerald-600">¥</span>
+              <span id="kpi-collect-val" class="text-2xl font-bold text-[#303133]">1,924.0</span>
+              <span class="text-xs text-[#909399]">万</span>
+              <span id="kpi-collect-rate" class="ml-auto text-xs font-bold text-emerald-600">77.4%</span>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-[#909399]">逾期应收预警</span>
+              <span id="kpi-overdue-val" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-semibold">¥185.0 万</span>
+            </div>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="el-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#909399]">审计人员平均负荷率</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpi-load-rate" class="text-2xl font-bold text-[#303133]">88.5%</span>
+              <span class="ml-auto text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 font-medium">旺季饱和</span>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-[#909399]">超载告警(&gt;100%)</span>
+              <span id="kpi-overload-count" class="text-rose-600 font-semibold cursor-pointer hover:underline" onclick="switchView('workload')">3 名高负荷人员 →</span>
+            </div>
+          </div>
+
+          <!-- KPI 5 -->
+          <div class="el-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#909399]">审计底稿归档率</span>
+              <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpi-archive-rate" class="text-2xl font-bold text-[#303133]">91.2%</span>
+              <span class="ml-auto text-[11px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 font-medium">质控达标</span>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-[#909399]">待补齐/待锁定</span>
+              <span class="text-amber-600 font-semibold cursor-pointer hover:underline" onclick="switchView('archive')">6 个项目待归档 →</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ECharts Row 1: Output & Collection Trend (2/3) + Stage Distribution (1/3) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="el-card p-4 lg:col-span-2 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-semibold text-[#303133] text-sm">产值核算与回款趋势分析</h3>
+                <p class="text-[11px] text-[#909399]">合同签约额、确认产值、实际回款（万元）及回款率走势</p>
+              </div>
+              <div class="inline-flex rounded-md border border-[#DCDFE6] overflow-hidden text-xs">
+                <button id="btn-trend-month" onclick="setTrendMode('month')" class="px-2.5 py-1 bg-[#409EFF] text-white font-medium">月度</button>
+                <button id="btn-trend-quarter" onclick="setTrendMode('quarter')" class="px-2.5 py-1 bg-white text-[#606266] hover:bg-slate-50">季度</button>
+              </div>
+            </div>
+            <div id="chart-trend" class="w-full h-72"></div>
+          </div>
+
+          <div class="el-card p-4 flex flex-col">
+            <div class="mb-3">
+              <h3 class="font-semibold text-[#303133] text-sm">审计项目阶段流转分布</h3>
+              <p class="text-[11px] text-[#909399]">全流程 6 大节点在审项目占比</p>
+            </div>
+            <div id="chart-stage" class="w-full h-72"></div>
+          </div>
+        </div>
+
+        <!-- ECharts Row 2: Staff Workload TOP8 (1/2) + Department Comparison (1/2) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="el-card p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-semibold text-[#303133] text-sm">审计人员项目负荷 TOP8 统计</h3>
+                <p class="text-[11px] text-[#909399]">红线为 100% 标准工时警戒线（超载需及时调配）</p>
+              </div>
+              <button onclick="switchView('workload')" class="text-xs text-[#409EFF] hover:underline">人员调配 →</button>
+            </div>
+            <div id="chart-workload-top" class="w-full h-64"></div>
+          </div>
+
+          <div class="el-card p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-semibold text-[#303133] text-sm">各业务部门产值与回款对比</h3>
+                <p class="text-[11px] text-[#909399]">目标产值 vs 已确认产值 vs 已回款金额（万元）</p>
+              </div>
+              <button onclick="switchView('finance')" class="text-xs text-[#409EFF] hover:underline">回款台账 →</button>
+            </div>
+            <div id="chart-dept" class="w-full h-64"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Key Projects Table (2/3) + Risk Warnings & Todos (1/3) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="el-card p-4 lg:col-span-2 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-[#303133] text-sm">重点审计项目进度与台账速览</h3>
+              <button onclick="switchView('projects')" class="text-xs text-[#409EFF] hover:underline">查看全部台账 →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse el-table">
+                <thead>
+                  <tr>
+                    <th class="py-2.5 px-3">项目名称 / 编号</th>
+                    <th class="py-2.5 px-2">业务类型</th>
+                    <th class="py-2.5 px-2">负责经理</th>
+                    <th class="py-2.5 px-2">当前阶段</th>
+                    <th class="py-2.5 px-2 w-28">进度</th>
+                    <th class="py-2.5 px-2 text-right">产值/回款率</th>
+                    <th class="py-2.5 px-2 text-center">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-project-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="el-card p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-[#303133] text-sm">风险预警与待办事项</h3>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-50 text-rose-600 font-medium">4 项待处理</span>
+            </div>
+            <div id="risk-todo-list" class="space-y-3 flex-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: 项目立项与台账 ==================== -->
+      <section id="view-projects" class="hidden space-y-4">
+        <!-- Filter Bar -->
+        <div class="el-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="filter-keyword" type="text" oninput="renderProjectsTable()" placeholder="搜索项目名称 / 编号 / 客户..." class="h-8 w-56 px-3 rounded-md border border-[#DCDFE6] text-xs focus:outline-none focus:border-[#409EFF]" />
+            <select id="filter-type" onchange="renderProjectsTable()" class="h-8 px-2.5 rounded-md border border-[#DCDFE6] text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]">
+              <option value="">全部业务类型</option>
+              <option value="年报审计">年报审计</option>
+              <option value="IPO专项">IPO专项</option>
+              <option value="税务鉴证">税务鉴证</option>
+              <option value="内控审计">内控审计</option>
+            </select>
+            <select id="filter-stage" onchange="renderProjectsTable()" class="h-8 px-2.5 rounded-md border border-[#DCDFE6] text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]">
+              <option value="">全部项目阶段</option>
+              <option value="立项分配">立项分配</option>
+              <option value="现场外勤">现场外勤</option>
+              <option value="底稿编制">底稿编制</option>
+              <option value="三级复核">三级复核</option>
+              <option value="报告出具">报告出具</option>
+              <option value="归档结项">归档结项</option>
+            </select>
+            <select id="filter-archive" onchange="renderProjectsTable()" class="h-8 px-2.5 rounded-md border border-[#DCDFE6] text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]">
+              <option value="">全部归档状态</option>
+              <option value="已归档锁定">已归档锁定</option>
+              <option value="待补齐">待补齐</option>
+              <option value="编制中">编制中</option>
+            </select>
+            <button onclick="resetProjectFilters()" class="h-8 px-3 rounded-md border border-[#DCDFE6] text-xs text-[#606266] hover:bg-slate-50">重置</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openNewProjectModal()" class="h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium">+ 新建立项分配</button>
+            <button onclick="openImportModal()" class="h-8 px-3 rounded-md bg-indigo-50 text-[#1E3A8A] border border-indigo-200 hover:bg-indigo-100 text-xs font-medium">Excel 批量导入</button>
+            <button onclick="exportProjectsCSV(true)" class="h-8 px-3 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs font-medium">导出当前筛选</button>
+          </div>
+        </div>
+
+        <!-- Full Ledger Table -->
+        <div class="el-card p-4">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse el-table">
+              <thead>
+                <tr>
+                  <th class="py-3 px-3">项目编号</th>
+                  <th class="py-3 px-3">项目名称 / 客户</th>
+                  <th class="py-3 px-2">业务类型</th>
+                  <th class="py-3 px-2">部门</th>
+                  <th class="py-3 px-2">项目经理</th>
+                  <th class="py-3 px-2">当前阶段</th>
+                  <th class="py-3 px-2 w-32">完工进度</th>
+                  <th class="py-3 px-2 text-right">合同额(万)</th>
+                  <th class="py-3 px-2 text-center">底稿状态</th>
+                  <th class="py-3 px-3 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="full-projects-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: 人员负荷统计 ==================== -->
+      <section id="view-workload" class="hidden space-y-4">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="el-card p-4">
+            <div class="text-xs text-[#909399]">在编审计人员</div>
+            <div id="wl-total-staff" class="text-2xl font-bold text-[#303133] mt-1">8 人</div>
+          </div>
+          <div class="el-card p-4">
+            <div class="text-xs text-[#909399]">超负荷人员 (&gt;100%)</div>
+            <div id="wl-overload-staff" class="text-2xl font-bold text-rose-600 mt-1">3 人</div>
+          </div>
+          <div class="el-card p-4">
+            <div class="text-xs text-[#909399]">饱和人员 (80%-100%)</div>
+            <div id="wl-saturated-staff" class="text-2xl font-bold text-amber-500 mt-1">3 人</div>
+          </div>
+          <div class="el-card p-4">
+            <div class="text-xs text-[#909399]">可调配空闲人员 (&lt;80%)</div>
+            <div id="wl-free-staff" class="text-2xl font-bold text-emerald-600 mt-1">2 人</div>
+          </div>
+        </div>
+
+        <!-- Department Workload Chart -->
+        <div class="el-card p-4">
+          <h3 class="font-semibold text-[#303133] text-sm mb-2">各审计部门平均工时负荷对比</h3>
+          <div id="chart-dept-workload" class="w-full h-56"></div>
+        </div>
+
+        <!-- Staff Workload Table -->
+        <div class="el-card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-[#303133] text-sm">审计人员并发项目负荷明细</h3>
+            <span class="text-xs text-[#909399]">点击「项目调配」可将超载人员项目转派给空闲人员</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse el-table">
+              <thead>
+                <tr>
+                  <th class="py-2.5 px-3">姓名 / 职级</th>
+                  <th class="py-2.5 px-2">所属部门</th>
+                  <th class="py-2.5 px-2">当前在审项目清单</th>
+                  <th class="py-2.5 px-2 text-right">已分配 / 标准工时</th>
+                  <th class="py-2.5 px-2 w-40">负荷率</th>
+                  <th class="py-2.5 px-2 text-center">状态</th>
+                  <th class="py-2.5 px-3 text-center">调度操作</th>
+                </tr>
+              </thead>
+              <tbody id="workload-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: 产值核算与回款 ==================== -->
+      <section id="view-finance" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Summary Metrics -->
+          <div class="space-y-4">
+            <div class="el-card p-4">
+              <div class="text-xs text-[#909399]">台账合同总额</div>
+              <div id="fin-contract-sum" class="text-2xl font-bold text-[#303133] mt-1">¥0.0 万</div>
+            </div>
+            <div class="el-card p-4">
+              <div class="text-xs text-[#909399]">已确认产值 / 已回款总额</div>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="fin-output-sum" class="text-xl font-bold text-[#1E3A8A]">¥0.0 万</span>
+                <span class="text-slate-300">/</span>
+                <span id="fin-collect-sum" class="text-xl font-bold text-emerald-600">¥0.0 万</span>
+              </div>
+            </div>
+            <div class="el-card p-4">
+              <div class="text-xs text-[#909399]">应收账款余额（含逾期）</div>
+              <div id="fin-ar-sum" class="text-2xl font-bold text-rose-600 mt-1">¥0.0 万</div>
+            </div>
+          </div>
+
+          <!-- AR Aging Chart -->
+          <div class="el-card p-4 lg:col-span-2">
+            <h3 class="font-semibold text-[#303133] text-sm mb-2">应收账款账龄分布（万元）</h3>
+            <div id="chart-ar-aging" class="w-full h-56"></div>
+          </div>
+        </div>
+
+        <!-- Finance Table -->
+        <div class="el-card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-[#303133] text-sm">项目产值确认与回款明细台账</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse el-table">
+              <thead>
+                <tr>
+                  <th class="py-2.5 px-3">项目名称</th>
+                  <th class="py-2.5 px-2 text-right">合同额(万)</th>
+                  <th class="py-2.5 px-2 text-center">完工百分比</th>
+                  <th class="py-2.5 px-2 text-right">已确认产值</th>
+                  <th class="py-2.5 px-2 text-right">已回款金额</th>
+                  <th class="py-2.5 px-2 text-right">应收余额</th>
+                  <th class="py-2.5 px-2 text-center">回款状态</th>
+                  <th class="py-2.5 px-3 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="finance-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: 审计底稿与归档 ==================== -->
+      <section id="view-archive" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Left: Project Selector & Directory Tree -->
+          <div class="el-card p-4 lg:col-span-4 flex flex-col space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-[#606266] mb-1.5">选择审计项目</label>
+              <select id="archive-project-select" onchange="renderArchiveView()" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6] text-xs text-[#303133] focus:outline-none focus:border-[#409EFF]"></select>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+              <div class="text-xs font-semibold text-[#303133] mb-2">标准化审计底稿目录树</div>
+              <div id="archive-tree" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Right: Files + Upload + Permission Matrix -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- File List & Upload -->
+            <div class="el-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 id="archive-folder-title" class="font-semibold text-[#303133] text-sm">03 实质性测试底稿</h3>
+                  <p class="text-[11px] text-[#909399]">支持在线水印预览、三级复核状态追踪与归档防篡改锁定</p>
+                </div>
+                <label class="cursor-pointer h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium inline-flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span>上传底稿附件</span>
+                  <input type="file" class="hidden" onchange="handleMockFileUpload(event)" />
+                </label>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse el-table">
+                  <thead>
+                    <tr>
+                      <th class="py-2 px-2">底稿文件名</th>
+                      <th class="py-2 px-2">大小</th>
+                      <th class="py-2 px-2">上传人</th>
+                      <th class="py-2 px-2 text-center">三级复核</th>
+                      <th class="py-2 px-2 text-center">密级</th>
+                      <th class="py-2 px-2 text-center">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="archive-files-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Attachment Permission Control Matrix -->
+            <div class="el-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-semibold text-[#303133] text-sm">附件权限控制矩阵（RBAC 精细化管控）</h3>
+                  <p class="text-[11px] text-[#909399]">实时配置当前目录各角色的访问与下载权限，变更自动写入安全审计日志</p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse el-table">
+                  <thead>
+                    <tr>
+                      <th class="py-2 px-3">业务角色</th>
+                      <th class="py-2 px-2 text-center">查看目录</th>
+                      <th class="py-2 px-2 text-center">水印预览</th>
+                      <th class="py-2 px-2 text-center">下载源文件</th>
+                      <th class="py-2 px-2 text-center">上传/替换</th>
+                      <th class="py-2 px-2 text-center">归档锁定</th>
+                    </tr>
+                  </thead>
+                  <tbody id="perm-matrix-tbody"></tbody>
+                </table>
+              </div>
+              <!-- Permission Audit Log -->
+              <div class="bg-slate-50 rounded-md p-2.5 border border-slate-200/70">
+                <div class="text-[11px] font-semibold text-[#606266] mb-1">最近权限变更日志：</div>
+                <div id="perm-log-list" class="text-[11px] text-[#909399] space-y-0.5 max-h-20 overflow-y-auto">
+                  <div>[2026-12-02 09:15] 管理合伙人 开启了「质控复核人」对 03 实质性测试底稿 的「归档锁定」权限</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== RIGHT DRAWER: 项目详情 ==================== -->
+  <div id="project-drawer-backdrop" onclick="closeProjectDrawer()" class="fixed inset-0 bg-slate-900/30 z-40 hidden transition-opacity"></div>
+  <div id="project-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="h-14 px-5 border-b border-[#EBEEF5] flex items-center justify-between shrink-0">
+      <h3 class="font-semibold text-[#303133] text-base">审计项目详情</h3>
+      <button onclick="closeProjectDrawer()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+    </div>
+    <div id="drawer-content" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+  </div>
+
+  <!-- ==================== MODAL 1: 新建立项分配 ==================== -->
+  <div id="modal-new-project" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#EBEEF5] flex items-center justify-between">
+        <h3 class="font-semibold text-[#303133]">新建审计项目立项与分配</h3>
+        <button onclick="closeModal('modal-new-project')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="submitNewProject(event)" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label class="block text-[#606266] mb-1">项目名称 *</label>
+          <input id="np-name" required type="text" placeholder="如：智汇医疗 2026 年度财务报表审计" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6] focus:outline-none focus:border-[#409EFF]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#606266] mb-1">客户名称 *</label>
+            <input id="np-client" required type="text" placeholder="如：智汇医疗科技股份有限公司" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6] focus:outline-none focus:border-[#409EFF]" />
+          </div>
+          <div>
+            <label class="block text-[#606266] mb-1">业务类型</label>
+            <select id="np-type" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6]">
+              <option value="年报审计">年报审计</option>
+              <option value="IPO专项">IPO专项</option>
+              <option value="税务鉴证">税务鉴证</option>
+              <option value="内控审计">内控审计</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#606266] mb-1">承办部门</label>
+            <select id="np-dept" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6]">
+              <option value="审计一部">审计一部</option>
+              <option value="审计二部">审计二部</option>
+              <option value="财税鉴证部">财税鉴证部</option>
+              <option value="内控咨询部">内控咨询部</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[#606266] mb-1">合同金额 (万元) *</label>
+            <input id="np-contract" required type="number" step="0.5" min="1" value="68" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#606266] mb-1">分配项目经理</label>
+            <select id="np-manager" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6]">
+              <option value="陈明远">陈明远 (高级经理)</option>
+              <option value="林思琪">林思琪 (项目经理)</option>
+              <option value="周志强">周志强 (项目经理)</option>
+              <option value="吴晓雯">吴晓雯 (税务经理)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[#606266] mb-1">计划交付日期</label>
+            <input id="np-due" type="date" value="2027-03-31" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6]" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-new-project')" class="h-8 px-4 rounded-md border border-[#DCDFE6] text-[#606266]">取消</button>
+          <button type="submit" class="h-8 px-4 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white font-medium">确认立项</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: Excel 批量导入 ==================== -->
+  <div id="modal-import" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#EBEEF5] flex items-center justify-between">
+        <h3 class="font-semibold text-[#303133]">Excel 项目台账批量导入</h3>
+        <button onclick="closeModal('modal-import')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="border-2 border-dashed border-blue-200 bg-blue-50/40 rounded-lg p-6 text-center">
+          <p class="text-[#303133] font-medium mb-1">点击选择或拖拽 .xlsx / .csv 台账模板文件</p>
+          <p class="text-[#909399] mb-3">系统将自动校验项目编号、合同金额与部门字段</p>
+          <button onclick="simulateExcelImport()" class="h-8 px-4 rounded-md bg-[#409EFF] text-white font-medium">模拟解析并导入 2 条新项目</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: 人员项目调配 ==================== -->
+  <div id="modal-reassign" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#EBEEF5] flex items-center justify-between">
+        <h3 class="font-semibold text-[#303133]">审计人员项目负荷调配</h3>
+        <button onclick="closeModal('modal-reassign')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="submitReassign(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="ra-from-id" />
+        <div>
+          <label class="block text-[#606266] mb-1">转出人员</label>
+          <input id="ra-from-name" disabled class="w-full h-9 px-3 rounded-md bg-slate-100 border border-[#DCDFE6] text-[#606266]" />
+        </div>
+        <div>
+          <label class="block text-[#606266] mb-1">选择转出项目（释放 32 工时）</label>
+          <select id="ra-project" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6]"></select>
+        </div>
+        <div>
+          <label class="block text-[#606266] mb-1">接收人员（优先推荐空闲人员）</label>
+          <select id="ra-to-id" class="w-full h-9 px-2.5 rounded-md border border-[#DCDFE6]"></select>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-reassign')" class="h-8 px-4 rounded-md border border-[#DCDFE6] text-[#606266]">取消</button>
+          <button type="submit" class="h-8 px-4 rounded-md bg-[#409EFF] text-white font-medium">确认调配</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: 登记回款 / 确认产值 ==================== -->
+  <div id="modal-finance" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#EBEEF5] flex items-center justify-between">
+        <h3 class="font-semibold text-[#303133]">登记回款 / 更新产值确认</h3>
+        <button onclick="closeModal('modal-finance')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="submitFinanceUpdate(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="fin-proj-id" />
+        <div>
+          <label class="block text-[#606266] mb-1">项目名称</label>
+          <input id="fin-proj-name" disabled class="w-full h-9 px-3 rounded-md bg-slate-100 border border-[#DCDFE6]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#606266] mb-1">本次新增回款 (万元)</label>
+            <input id="fin-add-collect" type="number" step="0.5" min="0" value="15" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6]" />
+          </div>
+          <div>
+            <label class="block text-[#606266] mb-1">更新完工百分比 (%)</label>
+            <input id="fin-new-progress" type="number" min="0" max="100" value="85" class="w-full h-9 px-3 rounded-md border border-[#DCDFE6]" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-finance')" class="h-8 px-4 rounded-md border border-[#DCDFE6] text-[#606266]">取消</button>
+          <button type="submit" class="h-8 px-4 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-medium">保存入账</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // ==================== 1. MOCK DATA ====================
+    let currentView = 'dashboard';
+    let trendMode = 'month';
+    let sidebarCollapsed = false;
+    let activeFolderId = '03';
+
+    let projects = [
+      { id: 'AUD-2026-001', name: '星河智能制造 2026 年报审计', client: '星河智能制造股份', type: '年报审计', dept: '审计一部', manager: '陈明远', stage: '三级复核', progress: 82, contract: 185, output: 151.7, collected: 120.0, archiveStatus: '待补齐', dueDate: '2027-02-28', overdue: false },
+      { id: 'AUD-2026-002', name: '华创生物科技 IPO 专项审计', client: '华创生物科技集团', type: 'IPO专项', dept: '审计一部', manager: '林思琪', stage: '现场外勤', progress: 55, contract: 420, output: 231.0, collected: 168.0, archiveStatus: '编制中', dueDate: '2027-04-15', overdue: false },
+      { id: 'AUD-2026-003', name: '中科新能源研发费用加计扣除税审', client: '中科新能源有限公司', type: '税务鉴证', dept: '财税鉴证部', manager: '吴晓雯', stage: '报告出具', progress: 94, contract: 65, output: 61.1, collected: 52.0, archiveStatus: '待补齐', dueDate: '2026-12-20', overdue: false },
+      { id: 'AUD-2026-004', name: '瑞丰商贸集团内控评价项目', client: '瑞丰商贸控股', type: '内控审计', dept: '内控咨询部', manager: '周志强', stage: '底稿编制', progress: 68, contract: 98, output: 66.6, collected: 30.0, archiveStatus: '编制中', dueDate: '2026-12-10', overdue: true },
+      { id: 'AUD-2026-005', name: '海天物流 2026 年度财务报表审计', client: '海天国际物流', type: '年报审计', dept: '审计二部', manager: '张伟杰', stage: '归档结项', progress: 100, contract: 140, output: 140.0, collected: 140.0, archiveStatus: '已归档锁定', dueDate: '2026-11-30', overdue: false },
+      { id: 'AUD-2026-006', name: '蓝盾信息安全高新认定专项审计', client: '蓝盾信息安全科技', type: '税务鉴证', dept: '财税鉴证部', manager: '吴晓雯', stage: '三级复核', progress: 88, contract: 54, output: 47.5, collected: 25.0, archiveStatus: '待补齐', dueDate: '2026-12-05', overdue: true },
+      { id: 'AUD-2026-007', name: '盛世地产年度合并报表审计', client: '盛世置业集团', type: '年报审计', dept: '审计二部', manager: '陈明远', stage: '立项分配', progress: 15, contract: 210, output: 31.5, collected: 42.0, archiveStatus: '编制中', dueDate: '2027-03-20', overdue: false },
+    ];
+
+    let staffList = [
+      { id: 'S01', name: '陈明远', rank: '高级经理', dept: '审计一部', projects: ['星河智能制造年报', '盛世地产合并审计', '宏达精密IPO'], assignedHours: 196, stdHours: 160 },
+      { id: 'S02', name: '林思琪', rank: '项目经理', dept: '审计一部', projects: ['华创生物IPO专项', '金科医疗年报'], assignedHours: 184, stdHours: 160 },
+      { id: 'S03', name: '吴晓雯', rank: '税务经理', dept: '财税鉴证部', projects: ['中科新能源税审', '蓝盾高新专项', '远东汇算清缴'], assignedHours: 172, stdHours: 160 },
+      { id: 'S04', name: '周志强', rank: '内控经理', dept: '内控咨询部', projects: ['瑞丰商贸内控', '华润供应链内审'], assignedHours: 152, stdHours: 160 },
+      { id: 'S05', name: '张伟杰', rank: '高级审计员', dept: '审计二部', projects: ['海天物流年报', '联创电子年报'], assignedHours: 144, stdHours: 160 },
+      { id: 'S06', name: '李嘉欣', rank: '高级审计员', dept: '审计一部', projects: ['华创生物IPO专项'], assignedHours: 136, stdHours: 160 },
+      { id: 'S07', name: '赵子轩', rank: '审计员', dept: '审计二部', projects: ['海天物流年报'], assignedHours: 108, stdHours: 160 },
+      { id: 'S08', name: '孙悦', rank: '审计助理', dept: '财税鉴证部', projects: ['中科新能源税审'], assignedHours: 96, stdHours: 160 },
+    ];
+
+    const archiveFolders = [
+      { id: '01', name: '01 业务承接与立项', locked: true },
+      { id: '02', name: '02 审计计划与风险评估', locked: true },
+      { id: '03', name: '03 实质性测试底稿', locked: false },
+      { id: '04', name: '04 三级复核意见单', locked: false },
+      { id: '05', name: '05 审计报告定稿与归档包', locked: false },
+    ];
+
+    let archiveFiles = {
+      '01': [{ name: '业务约定书_星河智能2026.pdf', size: '2.4 MB', uploader: '陈明远', review: '已通过', level: '机密' }],
+      '02': [{ name: '总体审计策略与风险评估表.xlsx', size: '1.1 MB', uploader: '林思琪', review: '已通过', level: '内部' }],
+      '03': [
+        { name: '货币资金银行函证汇总底稿.xlsx', size: '3.8 MB', uploader: '李嘉欣', review: '二级复核中', level: '绝密' },
+        { name: '应收账款账龄与坏账测算表.xlsx', size: '2.1 MB', uploader: '赵子轩', review: '已通过', level: '机密' },
+        { name: '主营业务收入截止性测试.xlsx', size: '4.5 MB', uploader: '李嘉欣', review: '待复核', level: '绝密' },
+      ],
+      '04': [{ name: '项目经理与质控三级复核意见回复单.docx', size: '860 KB', uploader: '陈明远', review: '复核中', level: '机密' }],
+      '05': [{ name: '审计报告征求意见稿_v2.pdf', size: '5.2 MB', uploader: '陈明远', review: '待签发', level: '绝密' }],
+    };
+
+    let permMatrix = [
+      { role: '项目合伙人', view: true, preview: true, download: true, upload: true, lock: true },
+      { role: '项目经理', view: true, preview: true, download: true, upload: true, lock: false },
+      { role: '质控复核人', view: true, preview: true, download: false, upload: false, lock: true },
+      { role: '项目组成员', view: true, preview: true, download: false, upload: true, lock: false },
+      { role: '非项目组人员', view: false, preview: false, download: false, upload: false, lock: false },
+    ];
+
+    const charts = {};
+
+    // ==================== 2. TOAST & HELPERS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+        info: 'bg-blue-50 border-blue-200 text-[#1E3A8A]',
+        warning: 'bg-amber-50 border-amber-200 text-amber-700',
+        error: 'bg-rose-50 border-rose-200 text-rose-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-lg border shadow-md text-xs font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    // ==================== 3. NAVIGATION & GLOBAL CONTROLS ====================
+    const viewTitles = {
+      dashboard: '经营驾驶舱',
+      projects: '项目立项与台账',
+      workload: '人员负荷统计',
+      finance: '产值核算与回款',
+      archive: '审计底稿与归档'
+    };
+
+    function switchView(view) {
+      currentView = view;
+      Object.keys(viewTitles).forEach(k => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== view);
+        document.getElementById(`nav-${k}`).classList.toggle('active', k === view);
+      });
+      document.getElementById('header-breadcrumb').textContent = viewTitles[view];
+
+      if (view === 'dashboard') {
+        renderDashboardCharts();
+      } else if (view === 'projects') {
+        renderProjectsTable();
+      } else if (view === 'workload') {
+        renderWorkloadView();
+      } else if (view === 'finance') {
+        renderFinanceView();
+      } else if (view === 'archive') {
+        renderArchiveView();
+      }
+      setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 80);
+    }
+
+    function toggleSidebar() {
+      sidebarCollapsed = !sidebarCollapsed;
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('w-60', !sidebarCollapsed);
+      sb.classList.toggle('w-16', sidebarCollapsed);
+      document.querySelectorAll('.sidebar-text').forEach(el => el.classList.toggle('hidden', sidebarCollapsed));
+      document.getElementById('collapse-icon').classList.toggle('rotate-180', sidebarCollapsed);
+      setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 320);
+    }
+
+    function onGlobalFilterChange() {
+      const year = document.getElementById('global-year').value;
+      const dept = document.getElementById('global-dept').value;
+      updateDashboardKPIs(year, dept);
+      renderDashboardCharts();
+      showToast(`已切换数据口径：${year}年度 · ${dept === 'ALL' ? '全部业务部门' : dept}`, 'info');
+    }
+
+    function onRoleChange() {
+      const role = document.getElementById('global-role').value;
+      const map = {
+        partner: '全所数据与绝密底稿权限',
+        manager: '负责项目产值与底稿管理权限',
+        reviewer: '三级复核与归档锁定权限',
+        assistant: '本人任务工时与水印预览权限'
+      };
+      document.getElementById('role-scope-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#409EFF]"></span>${map[role]}`;
+      showToast(`已切换角色视角：当前拥有「${map[role]}」`, 'info');
+    }
+
+    // ==================== 4. DASHBOARD KPI & CHARTS ====================
+    function updateDashboardKPIs(year = '2026', dept = 'ALL') {
+      const factor = (year === '2025' ? 0.88 : 1) * (dept === 'ALL' ? 1 : 0.28);
+      const totalProj = Math.max(8, Math.round(48 * factor));
+      const outVal = (2486.5 * factor).toFixed(1);
+      const colVal = (1924.0 * factor).toFixed(1);
+      const colRate = ((colVal / outVal) * 100).toFixed(1);
+      const outRate = Math.min(98, (82.9 * (year === '2025' ? 1.12 : 1))).toFixed(1);
+
+      document.getElementById('kpi-total-projects').textContent = totalProj;
+      document.getElementById('kpi-output-val').textContent = Number(outVal).toLocaleString();
+      document.getElementById('kpi-output-rate').textContent = outRate + '%';
+      document.getElementById('kpi-output-bar').style.width = outRate + '%';
+      document.getElementById('kpi-collect-val').textContent = Number(colVal).toLocaleString();
+      document.getElementById('kpi-collect-rate').textContent = colRate + '%';
+      document.getElementById('kpi-overdue-val').textContent = `¥${(185 * factor).toFixed(1)} 万`;
+    }
+
+    function setTrendMode(mode) {
+      trendMode = mode;
+      document.getElementById('btn-trend-month').className = mode === 'month' ? 'px-2.5 py-1 bg-[#409EFF] text-white font-medium' : 'px-2.5 py-1 bg-white text-[#606266] hover:bg-slate-50';
+      document.getElementById('btn-trend-quarter').className = mode === 'quarter' ? 'px-2.5 py-1 bg-[#409EFF] text-white font-medium' : 'px-2.5 py-1 bg-white text-[#606266] hover:bg-slate-50';
+      renderTrendChart();
+    }
+
+    function renderTrendChart() {
+      if (!window.echarts) return;
+      const dom = document.getElementById('chart-trend');
+      if (!charts.trend) charts.trend = echarts.init(dom);
+      const year = document.getElementById('global-year').value;
+      const dept = document.getElementById('global-dept').value;
+      const f = (year === '2025' ? 0.88 : 1) * (dept === 'ALL' ? 1 : 0.28);
+
+      const xData = trendMode === 'month'
+        ? ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月']
+        : ['Q1 旺季','Q2 汇算','Q3 预审','Q4 冲刺'];
+      const outputData = (trendMode === 'month'
+        ? [280, 310, 390, 340, 180, 165, 140, 155, 175, 195, 220, 260]
+        : [980, 685, 470, 675]).map(v => +(v * f).toFixed(1));
+      const collectData = outputData.map((v, i) => +(v * (0.72 + (i % 3) * 0.04)).toFixed(1));
+      const rateData = outputData.map((v, i) => +(collectData[i] / v * 100).toFixed(1));
+
+      charts.trend.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { bottom: 0, textStyle: { fontSize: 11 } },
+        grid: { top: 20, left: 45, right: 45, bottom: 35 },
+        xAxis: { type: 'category', data: xData, axisLine: { lineStyle: { color: '#DCDFE6' } } },
+        yAxis: [
+          { type: 'value', name: '万元', nameTextStyle: { fontSize: 11 }, splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
+          { type: 'value', name: '回款率%', min: 0, max: 100, nameTextStyle: { fontSize: 11 }, splitLine: { show: false } }
+        ],
+        series: [
+          { name: '确认产值', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#409EFF', borderRadius: [3,3,0,0] }, data: outputData },
+          { name: '实际回款', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#10B981', borderRadius: [3,3,0,0] }, data: collectData },
+          { name: '回款率', type: 'line', yAxisIndex: 1, smooth: true, itemStyle: { color: '#F59E0B' }, data: rateData }
+        ]
+      });
+    }
+
+    function renderDashboardCharts() {
+      if (!window.echarts) return;
+      renderTrendChart();
+
+      // Stage Donut Chart
+      if (!charts.stage) charts.stage = echarts.init(document.getElementById('chart-stage'));
+      charts.stage.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}个 ({d}%)' },
+        legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11 } },
+        color: ['#94A3B8', '#409EFF', '#6366F1', '#F59E0B', '#10B981', '#1E3A8A'],
+        series: [{
+          type: 'pie', radius: ['45%', '70%'], center: ['50%', '43%'],
+          label: { show: false },
+          data: [
+            { value: 5, name: '立项分配' },
+            { value: 14, name: '现场外勤' },
+            { value: 9, name: '底稿编制' },
+            { value: 8, name: '三级复核' },
+            { value: 6, name: '报告出具' },
+            { value: 6, name: '归档结项' }
+          ]
+        }]
+      });
+
+      // Workload TOP8 Chart
+      if (!charts.wlTop) charts.wlTop = echarts.init(document.getElementById('chart-workload-top'));
+      const sortedStaff = [...staffList].sort((a, b) => (a.assignedHours/a.stdHours) - (b.assignedHours/b.stdHours));
+      charts.wlTop.setOption({
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          formatter: params => {
+            const p = params[0];
+            const st = sortedStaff[p.dataIndex];
+            return `<b>${st.name} (${st.rank})</b><br/>负荷率：${p.value}%<br/>工时：${st.assignedHours}h / ${st.stdHours}h<br/>在审项目：${st.projects.length}个`;
+          }
+        },
+        grid: { top: 15, left: 65, right: 35, bottom: 20 },
+        xAxis: { type: 'value', max: 140, axisLabel: { formatter: '{value}%' }, splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
+        yAxis: { type: 'category', data: sortedStaff.map(s => s.name) },
+        series: [{
+          type: 'bar', barWidth: 14,
+          data: sortedStaff.map(s => {
+            const rate = Math.round(s.assignedHours / s.stdHours * 100);
+            return { value: rate, itemStyle: { color: rate > 100 ? '#F56C6C' : (rate >= 85 ? '#E6A23C' : '#409EFF'), borderRadius: [0,3,3,0] } };
+          }),
+          markLine: { symbol: 'none', lineStyle: { color: '#F56C6C', type: 'dashed' }, data: [{ xAxis: 100, name: '100%警戒线' }] }
+        }]
+      });
+
+      // Department Comparison Chart
+      if (!charts.dept) charts.dept = echarts.init(document.getElementById('chart-dept'));
+      charts.dept.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { bottom: 0, textStyle: { fontSize: 11 } },
+        grid: { top: 20, left: 45, right: 20, bottom: 35 },
+        xAxis: { type: 'category', data: ['审计一部', '审计二部', '财税鉴证部', '内控咨询部'] },
+        yAxis: { type: 'value', name: '万元', splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
+        series: [
+          { name: '目标产值', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#CBD5E1' }, data: [1100, 850, 600, 450] },
+          { name: '已确认产值', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#409EFF' }, data: [945, 712, 488, 341] },
+          { name: '已回款金额', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#10B981' }, data: [760, 540, 384, 240] }
+        ]
+      });
+    }
+
+    function renderDashboardTables() {
+      const tbody = document.getElementById('dashboard-project-tbody');
+      tbody.innerHTML = projects.slice(0, 5).map(p => {
+        const rate = Math.round(p.collected / p.contract * 100);
+        return `
+          <tr>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-[#303133]">${p.name}</div>
+              <div class="text-[11px] text-[#909399]">${p.id}</div>
+            </td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-[11px]">${p.type}</span></td>
+            <td class="py-2.5 px-2 text-[#606266]">${p.manager}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-[#606266] text-[11px]">${p.stage}</span></td>
+            <td class="py-2.5 px-2">
+              <div class="flex items-center gap-1.5">
+                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#409EFF]" style="width:${p.progress}%"></div></div>
+                <span class="text-[11px] text-[#606266]">${p.progress}%</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-right">
+              <div class="font-medium text-[#303133]">¥${p.output.toFixed(1)}万</div>
+              <div class="text-[11px] ${rate < 50 ? 'text-rose-500' : 'text-emerald-600'}">回款 ${rate}%</div>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <button onclick="openProjectDrawer('${p.id}')" class="text-xs text-[#409EFF] hover:underline">详情</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('risk-todo-list').innerHTML = `
+        <div class="p-3 rounded-lg bg-rose-50/70 border border-rose-100 flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-rose-700">逾期回款预警（2个项目）</div>
+            <div class="text-[11px] text-rose-600/80 mt-0.5">瑞丰商贸、蓝盾信息应收款已超期 30 天</div>
+          </div>
+          <button onclick="switchView('finance')" class="shrink-0 px-2 py-1 rounded bg-white text-rose-600 border border-rose-200 text-[11px] hover:bg-rose-50">催收</button>
+        </div>
+        <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-100 flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-amber-700">人员超负荷告警（3人）</div>
+            <div class="text-[11px] text-amber-600/80 mt-0.5">陈明远(123%)、林思琪(115%)工时超载</div>
+          </div>
+          <button onclick="switchView('workload')" class="shrink-0 px-2 py-1 rounded bg-white text-amber-600 border border-amber-200 text-[11px] hover:bg-amber-50">调配</button>
+        </div>
+        <div class="p-3 rounded-lg bg-blue-50/70 border border-blue-100 flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-[#1E3A8A]">待三级复核审批</div>
+            <div class="text-[11px] text-blue-600/80 mt-0.5">星河智能制造年报审计已提交质控复核</div>
+          </div>
+          <button onclick="switchView('archive')" class="shrink-0 px-2 py-1 rounded bg-white text-[#409EFF] border border-blue-200 text-[11px] hover:bg-blue-50">复核</button>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-[#303133]">超期未归档底稿提醒</div>
+            <div class="text-[11px] text-[#606266] mt-0.5">中科新能源税审报告已出，需 7 日内锁定归档</div>
+          </div>
+          <button onclick="switchView('archive')" class="shrink-0 px-2 py-1 rounded bg-white text-[#606266] border border-slate-200 text-[11px]">归档</button>
+        </div>`;
+    }
+
+    // ==================== 5. VIEW 2: PROJECTS LEDGER ====================
+    function getFilteredProjects() {
+      const kw = (document.getElementById('filter-keyword')?.value || '').trim().toLowerCase();
+      const type = document.getElementById('filter-type')?.value || '';
+      const stage = document.getElementById('filter-stage')?.value || '';
+      const arch = document.getElementById('filter-archive')?.value || '';
+      return projects.filter(p =>
+        (!kw || p.name.toLowerCase().includes(kw) || p.id.toLowerCase().includes(kw) || p.client.toLowerCase().includes(kw)) &&
+        (!type || p.type === type) &&
+        (!stage || p.stage === stage) &&
+        (!arch || p.archiveStatus === arch)
+      );
+    }
+
+    function renderProjectsTable() {
+      const list = getFilteredProjects();
+      const tbody = document.getElementById('full-projects-tbody');
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td class="py-2.5 px-3 font-mono text-xs text-[#606266]">${p.id}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-medium text-[#303133]">${p.name}</div>
+            <div class="text-[11px] text-[#909399]">${p.client}</div>
+          </td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-[11px]">${p.type}</span></td>
+          <td class="py-2.5 px-2 text-[#606266]">${p.dept}</td>
+          <td class="py-2.5 px-2 text-[#303133]">${p.manager}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-[#606266] text-[11px]">${p.stage}</span></td>
+          <td class="py-2.5 px-2">
+            <div class="flex items-center gap-1.5">
+              <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#409EFF]" style="width:${p.progress}%"></div></div>
+              <span class="text-[11px]">${p.progress}%</span>
+            </div>
+          </td>
+          <td class="py-2.5 px-2 text-right font-medium">¥${p.contract.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">
+            <span class="px-2 py-0.5 rounded text-[11px] ${p.archiveStatus === '已归档锁定' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">${p.archiveStatus}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="openProjectDrawer('${p.id}')" class="text-xs text-[#409EFF] hover:underline">详情</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function resetProjectFilters() {
+      document.getElementById('filter-keyword').value = '';
+      document.getElementById('filter-type').value = '';
+      document.getElementById('filter-stage').value = '';
+      document.getElementById('filter-archive').value = '';
+      renderProjectsTable();
+    }
+
+    function openNewProjectModal() { openModal('modal-new-project'); }
+    function openImportModal() { openModal('modal-import'); }
+
+    function submitNewProject(e) {
+      e.preventDefault();
+      const contract = parseFloat(document.getElementById('np-contract').value) || 50;
+      const newProj = {
+        id: `AUD-2026-00${projects.length + 1}`,
+        name: document.getElementById('np-name').value,
+        client: document.getElementById('np-client').value,
+        type: document.getElementById('np-type').value,
+        dept: document.getElementById('np-dept').value,
+        manager: document.getElementById('np-manager').value,
+        stage: '立项分配',
+        progress: 10,
+        contract,
+        output: +(contract * 0.1).toFixed(1),
+        collected: 0,
+        archiveStatus: '编制中',
+        dueDate: document.getElementById('np-due').value,
+        overdue: false
+      };
+      projects.unshift(newProj);
+      closeModal('modal-new-project');
+      e.target.reset();
+      renderDashboardTables();
+      renderProjectsTable();
+      showToast(`立项成功：${newProj.name} 已写入项目台账！`, 'success');
+    }
+
+    function simulateExcelImport() {
+      projects.unshift(
+        { id: `AUD-2026-0${projects.length + 1}`, name: '鼎盛汽车零部件 2026 年报审计', client: '鼎盛汽车工业', type: '年报审计', dept: '审计二部', manager: '张伟杰', stage: '立项分配', progress: 5, contract: 112, output: 5.6, collected: 20, archiveStatus: '编制中', dueDate: '2027-03-31', overdue: false },
+        { id: `AUD-2026-0${projects.length + 2}`, name: '康泰医药研发加计扣除专项', client: '康泰医药集团', type: '税务鉴证', dept: '财税鉴证部', manager: '吴晓雯', stage: '现场外勤', progress: 30, contract: 48, output: 14.4, collected: 15, archiveStatus: '编制中', dueDate: '2027-01-30', overdue: false }
+      );
+      closeModal('modal-import');
+      renderProjectsTable();
+      renderDashboardTables();
+      showToast('Excel 解析成功：已批量导入 2 条审计项目台账！', 'success');
+    }
+
+    function exportProjectsCSV(filtered = false) {
+      const data = filtered ? getFilteredProjects() : projects;
+      const headers = ['项目编号', '项目名称', '客户名称', '业务类型', '承办部门', '项目经理', '当前阶段', '进度(%)', '合同额(万)', '已确认产值(万)', '已回款(万)', '底稿状态'];
+      const rows = data.map(p => [p.id, p.name, p.client, p.type, p.dept, p.manager, p.stage, p.progress, p.contract, p.output, p.collected, p.archiveStatus]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `审翼通_审计项目台账_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`已成功导出 ${data.length} 条项目台账报表 (.csv / Excel兼容)`, 'success');
+    }
+
+    // ==================== 6. VIEW 3: STAFF WORKLOAD ====================
+    function renderWorkloadView() {
+      const overload = staffList.filter(s => s.assignedHours > s.stdHours).length;
+      const saturated = staffList.filter(s => s.assignedHours <= s.stdHours && s.assignedHours / s.stdHours >= 0.8).length;
+      const free = staffList.length - overload - saturated;
+      document.getElementById('wl-total-staff').textContent = `${staffList.length} 人`;
+      document.getElementById('wl-overload-staff').textContent = `${overload} 人`;
+      document.getElementById('wl-saturated-staff').textContent = `${saturated} 人`;
+      document.getElementById('wl-free-staff').textContent = `${free} 人`;
+
+      const tbody = document.getElementById('workload-tbody');
+      tbody.innerHTML = staffList.map(s => {
+        const rate = Math.round(s.assignedHours / s.stdHours * 100);
+        const status = rate > 100 ? { t: '超负荷', c: 'bg-rose-50 text-rose-600' } : (rate >= 80 ? { t: '饱和', c: 'bg-amber-50 text-amber-600' } : { t: '空闲', c: 'bg-emerald-50 text-emerald-600' });
+        const barColor = rate > 100 ? 'bg-rose-500' : (rate >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
+        return `
+          <tr>
+            <td class="py-2.5 px-3"><span class="font-medium text-[#303133]">${s.name}</span> <span class="text-[11px] text-[#909399]">(${s.rank})</span></td>
+            <td class="py-2.5 px-2 text-[#606266]">${s.dept}</td>
+            <td class="py-2.5 px-2"><div class="flex flex-wrap gap-1">${s.projects.map(pr => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] text-[#606266]">${pr}</span>`).join('')}</div></td>
+            <td class="py-2.5 px-2 text-right font-mono text-xs">${s.assignedHours}h / ${s.stdHours}h</td>
+            <td class="py-2.5 px-2">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor}" style="width:${Math.min(100, rate)}%"></div></div>
+                <span class="text-xs font-semibold w-10 text-right">${rate}%</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${status.c}">${status.t}</span></td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="openReassignModal('${s.id}')" class="text-xs text-[#409EFF] hover:underline">项目调配</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      if (window.echarts) {
+        if (!charts.deptWl) charts.deptWl = echarts.init(document.getElementById('chart-dept-workload'));
+        const depts = ['审计一部', '审计二部', '财税鉴证部', '内控咨询部'];
+        const avgs = depts.map(d => {
+          const members = staffList.filter(s => s.dept === d);
+          return members.length ? Math.round(members.reduce((a, b) => a + b.assignedHours / b.stdHours * 100, 0) / members.length) : 0;
+        });
+        charts.deptWl.setOption({
+          tooltip: { trigger: 'axis' },
+          grid: { top: 20, left: 45, right: 20, bottom: 25 },
+          xAxis: { type: 'category', data: depts },
+          yAxis: { type: 'value', max: 130, axisLabel: { formatter: '{value}%' } },
+          series: [{
+            type: 'bar', barMaxWidth: 36,
+            data: avgs.map(v => ({ value: v, itemStyle: { color: v > 100 ? '#F56C6C' : '#409EFF', borderRadius: [4,4,0,0] } })),
+            markLine: { symbol: 'none', lineStyle: { color: '#F56C6C', type: 'dashed' }, data: [{ yAxis: 100 }] }
+          }]
+        });
+      }
+    }
+
+    function openReassignModal(staffId) {
+      const st = staffList.find(s => s.id === staffId);
+      if (!st || !st.projects.length) return showToast('该人员暂无可转出的在审项目', 'warning');
+      document.getElementById('ra-from-id').value = st.id;
+      document.getElementById('ra-from-name').value = `${st.name} (${st.dept} · 当前 ${Math.round(st.assignedHours/st.stdHours*100)}%)`;
+      document.getElementById('ra-project').innerHTML = st.projects.map(p => `<option value="${p}">${p}</option>`).join('');
+      document.getElementById('ra-to-id').innerHTML = staffList.filter(s => s.id !== staffId)
+        .map(s => `<option value="${s.id}">${s.name} (${s.dept} · 当前 ${Math.round(s.assignedHours/s.stdHours*100)}%)</option>`).join('');
+      openModal('modal-reassign');
+    }
+
+    function submitReassign(e) {
+      e.preventDefault();
+      const fromSt = staffList.find(s => s.id === document.getElementById('ra-from-id').value);
+      const toSt = staffList.find(s => s.id === document.getElementById('ra-to-id').value);
+      const projName = document.getElementById('ra-project').value;
+      fromSt.projects = fromSt.projects.filter(p => p !== projName);
+      fromSt.assignedHours = Math.max(40, fromSt.assignedHours - 32);
+      toSt.projects.push(projName);
+      toSt.assignedHours += 32;
+      closeModal('modal-reassign');
+      renderWorkloadView();
+      renderDashboardCharts();
+      showToast(`调配成功：「${projName}」已由 ${fromSt.name} 转派给 ${toSt.name}`, 'success');
+    }
+
+    // ==================== 7. VIEW 4: FINANCE ====================
+    function renderFinanceView() {
+      const cSum = projects.reduce((a, b) => a + b.contract, 0);
+      const oSum = projects.reduce((a, b) => a + b.output, 0);
+      const colSum = projects.reduce((a, b) => a + b.collected, 0);
+      document.getElementById('fin-contract-sum').textContent = `¥${cSum.toFixed(1)} 万`;
+      document.getElementById('fin-output-sum').textContent = `¥${oSum.toFixed(1)} 万`;
+      document.getElementById('fin-collect-sum').textContent = `¥${colSum.toFixed(1)} 万`;
+      document.getElementById('fin-ar-sum').textContent = `¥${Math.max(0, oSum - colSum).toFixed(1)} 万`;
+
+      document.getElementById('finance-tbody').innerHTML = projects.map(p => {
+        const ar = Math.max(0, p.output - p.collected);
+        const st = p.collected >= p.contract ? { t: '已结清', c: 'bg-emerald-50 text-emerald-600' } : (p.overdue ? { t: '逾期预警', c: 'bg-rose-50 text-rose-600' } : { t: '回款中', c: 'bg-blue-50 text-[#409EFF]' });
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-[#303133]">${p.name}</td>
+            <td class="py-2.5 px-2 text-right">¥${p.contract.toFixed(1)}</td>
+            <td class="py-2.5 px-2 text-center">${p.progress}%</td>
+            <td class="py-2.5 px-2 text-right font-medium text-[#1E3A8A]">¥${p.output.toFixed(1)}</td>
+            <td class="py-2.5 px-2 text-right font-medium text-emerald-600">¥${p.collected.toFixed(1)}</td>
+            <td class="py-2.5 px-2 text-right ${ar > 30 ? 'text-rose-600 font-semibold' : ''}">¥${ar.toFixed(1)}</td>
+            <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] ${st.c}">${st.t}</span></td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="openFinanceModal('${p.id}')" class="text-xs text-[#409EFF] hover:underline">登记回款</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      if (window.echarts) {
+        if (!charts.arAging) charts.arAging = echarts.init(document.getElementById('chart-ar-aging'));
+        charts.arAging.setOption({
+          tooltip: { trigger: 'axis' },
+          grid: { top: 20, left: 45, right: 20, bottom: 25 },
+          xAxis: { type: 'category', data: ['30天内', '31-90天', '91-180天', '180天以上'] },
+          yAxis: { type: 'value', name: '万元' },
+          series: [{
+            type: 'bar', barMaxWidth: 40,
+            data: [
+              { value: 142, itemStyle: { color: '#409EFF' } },
+              { value: 86, itemStyle: { color: '#6366F1' } },
+              { value: 52, itemStyle: { color: '#F59E0B' } },
+              { value: 28, itemStyle: { color: '#F56C6C' } }
+            ]
+          }]
+        });
+      }
+    }
+
+    function openFinanceModal(id) {
+      const p = projects.find(x => x.id === id);
+      document.getElementById('fin-proj-id').value = p.id;
+      document.getElementById('fin-proj-name').value = p.name;
+      document.getElementById('fin-new-progress').value = p.progress;
+      openModal('modal-finance');
+    }
+
+    function submitFinanceUpdate(e) {
+      e.preventDefault();
+      const p = projects.find(x => x.id === document.getElementById('fin-proj-id').value);
+      const addCol = parseFloat(document.getElementById('fin-add-collect').value) || 0;
+      const newProg = parseInt(document.getElementById('fin-new-progress').value, 10) || p.progress;
+      p.collected = +(p.collected + addCol).toFixed(1);
+      p.progress = Math.min(100, newProg);
+      p.output = +(p.contract * p.progress / 100).toFixed(1);
+      if (p.collected >= p.output) p.overdue = false;
+      closeModal('modal-finance');
+      renderFinanceView();
+      renderDashboardTables();
+      showToast(`入账成功：${p.name} 新增回款 ¥${addCol} 万，已确认产值更新为 ¥${p.output} 万`, 'success');
+    }
+
+    // ==================== 8. VIEW 5: ARCHIVE & PERMISSIONS ====================
+    function renderArchiveView() {
+      const sel = document.getElementById('archive-project-select');
+      if (!sel.options.length) {
+        sel.innerHTML = projects.map(p => `<option value="${p.id}">${p.id} · ${p.name}</option>`).join('');
+      }
+
+      document.getElementById('archive-tree').innerHTML = archiveFolders.map(f => `
+        <button onclick="selectArchiveFolder('${f.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition-colors ${activeFolderId === f.id ? 'bg-blue-50 text-[#409EFF] font-semibold' : 'text-[#606266] hover:bg-slate-50'}">
+          <span>📁 ${f.name}</span>
+          ${f.locked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600">已锁定</span>' : '<span class="text-[10px] text-slate-400">可编辑</span>'}
+        </button>`).join('');
+
+      const folder = archiveFolders.find(f => f.id === activeFolderId);
+      document.getElementById('archive-folder-title').textContent = folder.name;
+
+      const files = archiveFiles[activeFolderId] || [];
+      document.getElementById('archive-files-tbody').innerHTML = files.map(f => `
+        <tr>
+          <td class="py-2 px-2 font-medium text-[#303133]">${f.name}</td>
+          <td class="py-2 px-2 text-[#909399]">${f.size}</td>
+          <td class="py-2 px-2 text-[#606266]">${f.uploader}</td>
+          <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded text-[11px] ${f.review === '已通过' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">${f.review}</span></td>
+          <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded text-[11px] ${f.level === '绝密' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-[#1E3A8A]'}">${f.level}</span></td>
+          <td class="py-2 px-2 text-center space-x-2">
+            <button onclick="showToast('已开启防截屏水印在线预览：${f.name}', 'info')" class="text-xs text-[#409EFF] hover:underline">水印预览</button>
+            <button onclick="showToast('已记录下载日志并开始下载：${f.name}', 'success')" class="text-xs text-emerald-600 hover:underline">下载</button>
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('perm-matrix-tbody').innerHTML = permMatrix.map((row, idx) => `
+        <tr>
+          <td class="py-2 px-3 font-medium text-[#303133]">${row.role}</td>
+          ${['view','preview','download','upload','lock'].map(k => `
+            <td class="py-2 px-2 text-center">
+              <input type="checkbox" ${row[k] ? 'checked' : ''} onchange="togglePermission(${idx}, '${k}', this.checked)" class="w-4 h-4 accent-[#409EFF] cursor-pointer" />
+            </td>`).join('')}
+        </tr>`).join('');
+    }
+
+    function selectArchiveFolder(id) {
+      activeFolderId = id;
+      renderArchiveView();
+    }
+
+    function handleMockFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      archiveFiles[activeFolderId].unshift({
+        name: file.name,
+        size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
+        uploader: '当前用户',
+        review: '待复核',
+        level: '机密'
+      });
+      renderArchiveView();
+      showToast(`底稿上传成功：${file.name} 已加密入库`, 'success');
+      e.target.value = '';
+    }
+
+    function togglePermission(rowIdx, key, checked) {
+      const labels = { view: '查看目录', preview: '水印预览', download: '下载源文件', upload: '上传/替换', lock: '归档锁定' };
+      permMatrix[rowIdx][key] = checked;
+      const roleName = permMatrix[rowIdx].role;
+      const time = new Date().toTimeString().slice(0, 8);
+      const logEl = document.getElementById('perm-log-list');
+      logEl.insertAdjacentHTML('afterbegin', `<div>[2026-12-02 ${time}] 当前管理员 ${checked ? '开启' : '关闭'}了「${roleName}」的「${labels[key]}」权限</div>`);
+      showToast(`权限已更新：${roleName} - ${labels[key]} (${checked ? '允许' : '禁止'})`, 'info');
+    }
+
+    // ==================== 9. PROJECT DETAIL DRAWER ====================
+    function openProjectDrawer(id) {
+      const p = projects.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('drawer-content').innerHTML = `
+        <div class="p-4 rounded-lg bg-slate-50 border border-slate-200/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-[#909399]">${p.id}</span>
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-xs font-medium">${p.stage}</span>
+          </div>
+          <div class="font-bold text-base text-[#303133]">${p.name}</div>
+          <div class="text-xs text-[#606266]">客户：${p.client} · 部门：${p.dept}</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">合同额</div><div class="font-bold text-[#303133] mt-1">¥${p.contract}万</div></div>
+          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">已确认产值</div><div class="font-bold text-[#1E3A8A] mt-1">¥${p.output}万</div></div>
+          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">已回款</div><div class="font-bold text-emerald-600 mt-1">¥${p.collected}万</div></div>
+        </div>
+        <div>
+          <h4 class="font-semibold text-xs text-[#303133] mb-2.5">审计里程碑时间轴</h4>
+          <div class="space-y-3 border-l-2 border-blue-200 pl-4 ml-1 text-xs">
+            <div><div class="font-medium text-[#303133]">业务承接与立项分配</div><div class="text-[11px] text-[#909399]">已完成 · 负责经理：${p.manager}</div></div>
+            <div><div class="font-medium text-[#303133]">现场外勤与实质性测试</div><div class="text-[11px] text-[#909399]">当前进度 ${p.progress}%</div></div>
+            <div><div class="font-medium text-[#303133]">质控三级复核与报告出具</div><div class="text-[11px] text-[#909399]">计划交付日：${p.dueDate}</div></div>
+          </div>
+        </div>`;
+      document.getElementById('project-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('project-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeProjectDrawer() {
+      document.getElementById('project-drawer-backdrop').classList.add('hidden');
+      document.getElementById('project-drawer').classList.add('translate-x-full');
+    }
+
+    // ==================== 10. INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateDashboardKPIs();
+      renderDashboardTables();
+      renderDashboardCharts();
+    });
+    window.addEventListener('resize', () => {
+      Object.values(charts).forEach(c => c && c.resize());
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+body {
+  background-color: #F5F7FA;
+  color: #303133;
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.el-card {
+  background: #FFFFFF;
+  border: 1px solid #EBEEF5;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.04);
+  transition: box-shadow 0.2s ease;
+}
+
+.el-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 21, 41, 0.06);
+}
+
+.nav-item.active {
+  background-color: #409EFF;
+  color: #FFFFFF;
+}
+
+.nav-item:not(.active):hover {
+  background-color: #29384D;
+  color: #FFFFFF;
+}
+
+.el-table th {
+  background-color: #F5F7FA;
+  color: #606266;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid #EBEEF5;
+}
+
+.el-table td {
+  border-bottom: 1px solid #EBEEF5;
+  font-size: 13px;
+}
+
+.el-table tbody tr:hover {
+  background-color: #F5F7FA;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast-enter {
+  animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

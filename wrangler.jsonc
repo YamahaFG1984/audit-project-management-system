@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auditpro-system",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // 静态资源（CSS / JS / 图标）由 Cloudflare 边缘节点直接返回
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "auditpro-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // 生产环境密钥配置：
+  // npx wrangler secret put JWT_SECRET
+  // npx wrangler secret put ADMIN_USERNAME
+  // npx wrangler secret put ADMIN_PASSWORD
+}
