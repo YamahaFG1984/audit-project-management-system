@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "auditpro-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "53a375be-e170-40bb-93f4-18a95dbf72f1",
       "migrations_dir": "migrations"
     }
   ]

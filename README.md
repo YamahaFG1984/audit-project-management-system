@@ -46,21 +46,71 @@ npm run dev                        # 启动本地服务：http://localhost:8787
 
 ## 部署到 Cloudflare
 
+Cloudflare 免费版即可完整运行本项目（Workers + D1 + Static Assets，无需绑卡开通 R2）。以下所有命令均在项目根目录执行。
+
+### 1. 登录 Cloudflare
+
+- **方式 A（本机有浏览器）**：
+  ```bash
+  npx wrangler login
+  ```
+- **方式 B（远程 Linux 服务器无浏览器，使用 API Token）**：
+  前往 Cloudflare 控制台 → 右上角头像 → **My Profile → API Tokens → Create Token**，确认令牌至少勾选以下权限：
+  - **Account** → `D1: Edit` / `D1: Read`（创建、迁移与写入 D1 数据库必需；默认 Workers 模板不含此项，缺少会报 `code: 10000`）
+  - **Account** → `Workers Scripts: Edit` / `Read`
+  - **Account** → `Workers Observability: Edit`
+  - **Account** → `Account Settings: Read`
+  - **User** → `User Details: Read`、`Memberships: Read`
+  - **Zone**（如需自定义域名路由）→ `Workers Routes: Edit`
+
+  保存后在终端导入并校验：
+  ```bash
+  export CLOUDFLARE_API_TOKEN="你的_API_TOKEN"
+  npx wrangler whoami
+  ```
+
+### 2. 创建远程 D1 数据库并配置 `wrangler.jsonc`
+
 ```bash
-npx wrangler login
 npx wrangler d1 create auditpro-db
-# 将输出的 database_id 填入 wrangler.jsonc
+```
 
-npm run db:migrate:remote
-npm run db:seed:remote
+> **注意**：当终端询问 `? Would you like Wrangler to add it on your behalf? › (Y/n)` 时请输入 **`n`**（Wrangler 自动生成的默认 binding 为 `auditpro_db`，而本项目代码使用 `DB`）。请手动将输出的 `database_id` 填入 `wrangler.jsonc` 中 `d1_databases[0].database_id`。
 
-# 注入生产环境密钥（必配）
-openssl rand -base64 32 | npx wrangler secret put JWT_SECRET
-npx wrangler secret put ADMIN_USERNAME
-npx wrangler secret put ADMIN_PASSWORD
+### 3. 执行远程建表迁移与演示数据初始化
 
-# 发布到 Cloudflare Workers
+```bash
+npm run db:migrate:remote    # 提示确认时输入 y
+npm run db:seed:remote       # 写入业务演示数据（users 表保持为空，不预置明文账号）
+```
+
+### 4. 发布 Worker 服务
+
+```bash
 npm run deploy
 ```
 
-登录生产地址后，使用 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 进入系统，可在左侧「账号与安全审计」中按需为面试演示或团队成员添加不同业务角色账号。
+发布成功后终端会打印线上访问地址，例如：`https://auditpro-system.<你的子域名>.workers.dev`。
+
+### 5. 注入生产环境密钥（Secret）
+
+以下 3 条命令将敏感配置加密写入 Cloudflare 云端（相当于线上版 `.dev.vars`，不进入代码仓库，写入后实时生效）：
+
+```bash
+# 1. 自动生成 32 字节随机字符串并写入 JWT_SECRET（用于 JWT Cookie 签名与 IP 哈希加盐，无需记忆）
+openssl rand -base64 32 | npx wrangler secret put JWT_SECRET
+
+# 2. 交互输入超级管理员登录账号（如 admin）
+npx wrangler secret put ADMIN_USERNAME
+
+# 3. 交互输入超级管理员强密码（输入时不回显；后续重新执行可改密并自动使旧管理员会话失效）
+npx wrangler secret put ADMIN_PASSWORD
+```
+
+### 6. 上线验证与后续维护
+
+1. 访问线上地址，确认未登录时自动跳转至 `/login`。
+2. 使用第 5 步设置的 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 登录系统。
+3. 进入左侧 **「账号与安全审计」**，按需创建「管理合伙人 / 项目经理 / 质控复核人 / 审计助理」账号，并可打开 `/api/docs` 查看 Swagger OpenAPI 文档。
+4. **绑定自有域名（可选）**：Cloudflare 控制台 → **Workers & Pages** → `auditpro-system` → **Settings → Domains & Routes → Add Custom Domain**。
+5. **后续迭代更新**：修改代码后只需重新运行 `npm run deploy`；如新增了 Drizzle 迁移文件，先执行 `npm run db:migrate:remote` 再部署。
