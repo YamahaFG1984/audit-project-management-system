@@ -3,6 +3,8 @@ import type { Child } from 'hono/jsx'
 import { ROLE_LABELS, ROLE_SCOPE_BADGE, type SessionUser } from '../types'
 import { NavItem } from './components'
 
+const ASSET_VER = 'daisyui5'
+
 const NAV_ITEMS = [
   {
     id: 'nav-dashboard',
@@ -42,13 +44,23 @@ const NAV_ITEMS = [
   },
 ] as const
 
+const THEME_OPTIONS = [
+  { id: 'corporate', label: '商务蓝', dot: '#4B6BFB' },
+  { id: 'winter', label: '清爽蓝', dot: '#047AFF' },
+  { id: 'emerald', label: '翡翠绿', dot: '#10B981' },
+  { id: 'business', label: '暗夜版', dot: '#1C4E80' },
+] as const
+
 export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
   return (
-    <aside id="sidebar" class="w-60 bg-[#1D2939] text-slate-300 flex flex-col shrink-0 transition-all duration-300 z-30">
-      <div class="h-16 flex items-center justify-between px-4 border-b border-slate-700/60 shrink-0">
+    <aside
+      id="sidebar"
+      class="w-60 bg-base-100 text-base-content border-r border-base-300 flex flex-col shrink-0 transition-all duration-300 z-30"
+    >
+      <div class="h-16 flex items-center justify-between px-4 border-b border-base-200 shrink-0">
         <div class="flex items-center gap-2.5 overflow-hidden">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#409EFF] to-[#1E3A8A] flex items-center justify-center shrink-0 shadow-md">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <div class="w-8 h-8 rounded-lg bg-primary text-primary-content flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -57,42 +69,65 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
             </svg>
           </div>
           <div class="sidebar-text whitespace-nowrap">
-            <div class="text-white font-bold text-base tracking-wide leading-tight">审翼通 AuditPro</div>
-            <div class="text-[11px] text-slate-400">审计项目管理系统</div>
+            <div class="font-bold text-base tracking-wide leading-tight">审翼通 AuditPro</div>
+            <div class="text-[11px] text-base-content/55">审计项目管理系统</div>
           </div>
         </div>
       </div>
 
-      <nav class="flex-1 py-4 px-2.5 space-y-1.5 overflow-y-auto">
-        {NAV_ITEMS.map((item) => (
-          <NavItem {...item} />
-        ))}
+      <nav class="flex-1 py-3 px-2 overflow-y-auto">
+        <ul class="menu menu-sm w-full gap-1 p-0">
+          {NAV_ITEMS.map((item) => (
+            <NavItem {...item} />
+          ))}
 
-        {isAdmin && (
-          <div class="pt-3 mt-3 border-t border-slate-700/60">
-            <div class="sidebar-text px-3 pb-1.5 text-[10px] uppercase tracking-wider text-slate-500">系统管理</div>
-            <NavItem
-              id="nav-admin"
-              view="admin"
-              label="账号与安全审计"
-              iconPath="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-            />
-          </div>
-        )}
+          {isAdmin && (
+            <>
+              <li class="menu-title sidebar-text mt-3 pt-3 border-t border-base-200 text-[10px] uppercase tracking-wider text-base-content/45">
+                <span>系统管理</span>
+              </li>
+              <NavItem
+                id="nav-admin"
+                view="admin"
+                label="账号与安全审计"
+                iconPath="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+              />
+            </>
+          )}
+        </ul>
       </nav>
 
-      <div class="p-3 border-t border-slate-700/60 space-y-2">
+      <div class="p-3 border-t border-base-200 space-y-2.5 bg-base-200/40">
+        {/* 2x2 可视化一键主题切换器（替代深色原生 select） */}
+        <div id="theme-switcher" class="sidebar-text space-y-1.5">
+          <div class="text-[10px] font-medium text-base-content/55 px-0.5">界面主题切换</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            {THEME_OPTIONS.map((t) => (
+              <button
+                type="button"
+                data-theme-btn={t.id}
+                onclick={`setAppTheme('${t.id}')`}
+                class="btn btn-xs btn-ghost border border-base-300 bg-base-100 justify-start gap-1.5 font-normal px-2"
+              >
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style={`background:${t.dot}`}></span>
+                <span class="truncate text-[11px]">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <a
           href="/api/docs"
           target="_blank"
-          class="w-full flex items-center justify-center gap-2 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+          class="btn btn-xs btn-outline border-base-300 bg-base-100 w-full justify-center font-normal"
         >
           <span class="sidebar-text">OpenAPI 接口文档 ↗</span>
         </a>
+
         <button
           type="button"
           onclick="toggleSidebar()"
-          class="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+          class="btn btn-xs btn-ghost w-full justify-center text-base-content/70 hover:bg-base-200 font-normal gap-1.5"
         >
           <svg id="collapse-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
@@ -106,19 +141,24 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
 export function TopHeader({ user, canCreateOrEdit }: { user: SessionUser; canCreateOrEdit: boolean }) {
   return (
-    <header class="min-h-[64px] py-3 px-6 bg-white border-b border-[#E4E7ED] flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-6 gap-y-2.5 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
+    <header class="navbar bg-base-100 border-b border-base-300 min-h-16 py-2.5 px-6 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-6 gap-y-2.5 shrink-0 z-20">
       <div class="flex items-center gap-2 min-w-0 shrink">
-        <span class="text-slate-400 hidden sm:inline whitespace-nowrap">审翼通</span>
-        <span class="text-slate-300 hidden sm:inline">/</span>
-        <span id="header-breadcrumb" class="font-semibold text-[#303133] whitespace-nowrap truncate">
-          经营驾驶舱
-        </span>
+        <div class="breadcrumbs text-sm p-0 overflow-visible">
+          <ul>
+            <li class="hidden sm:inline-flex text-base-content/50 whitespace-nowrap">审翼通</li>
+            <li>
+              <span id="header-breadcrumb" class="font-semibold text-base-content whitespace-nowrap">
+                经营驾驶舱
+              </span>
+            </li>
+          </ul>
+        </div>
         <span
           id="role-scope-badge"
           title={ROLE_SCOPE_BADGE[user.role]}
-          class="hidden 2xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-[#1E3A8A] border border-blue-200 whitespace-nowrap max-w-[280px] truncate"
+          class="badge badge-soft badge-primary badge-sm hidden 2xl:inline-flex items-center gap-1.5 ml-2 whitespace-nowrap max-w-[280px] truncate"
         >
-          <span class="w-1.5 h-1.5 rounded-full bg-[#409EFF] shrink-0"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
           <span class="truncate">{ROLE_SCOPE_BADGE[user.role]}</span>
         </span>
       </div>
@@ -128,7 +168,7 @@ export function TopHeader({ user, canCreateOrEdit }: { user: SessionUser; canCre
           <select
             id="global-year"
             onchange="onGlobalFilterChange()"
-            class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#409EFF]"
+            class="select select-bordered select-sm w-auto text-xs whitespace-nowrap shrink-0"
           >
             <option value="2026" selected>
               2026 年度
@@ -139,7 +179,7 @@ export function TopHeader({ user, canCreateOrEdit }: { user: SessionUser; canCre
           <select
             id="global-dept"
             onchange="onGlobalFilterChange()"
-            class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#409EFF]"
+            class="select select-bordered select-sm w-auto text-xs whitespace-nowrap shrink-0"
           >
             <option value="ALL" selected>
               全部业务部门
@@ -152,46 +192,46 @@ export function TopHeader({ user, canCreateOrEdit }: { user: SessionUser; canCre
             <button
               type="button"
               onclick="openNewProjectModal()"
-              class="h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm transition-colors"
+              class="btn btn-primary btn-sm text-xs whitespace-nowrap shrink-0"
             >
-              <span>+ 新建立项</span>
+              + 新建立项
             </button>
           )}
 
           <button
             type="button"
             onclick="exportProjectsCSV(false)"
-            class="h-8 px-3 rounded-md bg-white hover:bg-slate-50 text-[#606266] border border-[#DCDFE6] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            class="btn btn-outline btn-sm border-base-300 text-xs whitespace-nowrap shrink-0 gap-1.5"
           >
-            <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 text-success shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             <span class="hidden sm:inline">导出报表</span>
           </button>
         </div>
 
-        <div class="h-4 w-[1px] bg-slate-200 hidden sm:block shrink-0"></div>
+        <div class="divider divider-horizontal mx-0 h-5 hidden sm:flex shrink-0"></div>
 
         <div class="flex items-center gap-2 shrink-0">
           <div
             title={`${user.name} (${user.username}) · ${ROLE_SCOPE_BADGE[user.role]}`}
-            class="flex items-center gap-2 bg-slate-50 border border-[#DCDFE6] rounded-md px-2.5 h-8 whitespace-nowrap shrink-0"
+            class="flex items-center gap-2 bg-base-200/70 border border-base-300 rounded-btn px-2.5 h-8 whitespace-nowrap shrink-0"
           >
-            <span class="w-5 h-5 rounded-full bg-[#1E3A8A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-              {user.name.slice(0, 1)}
-            </span>
+            <div class="avatar avatar-placeholder">
+              <div class="bg-primary text-primary-content w-5 rounded-full text-[11px] font-bold">
+                <span>{user.name.slice(0, 1)}</span>
+              </div>
+            </div>
             {user.name !== ROLE_LABELS[user.role] && (
-              <span class="text-xs font-medium text-[#303133] hidden md:inline">{user.name}</span>
+              <span class="text-xs font-medium text-base-content hidden md:inline">{user.name}</span>
             )}
-            <span class="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-[#1E3A8A] font-medium">
-              {ROLE_LABELS[user.role]}
-            </span>
+            <span class="badge badge-soft badge-primary badge-xs font-medium">{ROLE_LABELS[user.role]}</span>
           </div>
 
           <form method="post" action="/logout" class="m-0 shrink-0">
             <button
               type="submit"
-              class="h-8 px-3 rounded-md border border-[#DCDFE6] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs text-[#606266] whitespace-nowrap transition-colors"
+              class="btn btn-ghost btn-sm border border-base-300 hover:btn-error hover:text-error-content text-xs whitespace-nowrap"
             >
               退出
             </button>
@@ -226,28 +266,33 @@ export function WorkspaceLayout({
   }).replace(/</g, '\\u003c')
 
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" data-theme="corporate">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="robots" content="noindex, nofollow" />
         <title>审翼通 AuditPro · 审计项目管理系统</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://cdn.jsdelivr.net/npm/daisyui@5/daisyui.css" rel="stylesheet" type="text/css" />
+        <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
         <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-        <link rel="stylesheet" href="/static/app.css" />
-        <script>{raw(`window.__CURRENT_USER__ = ${initialUserJson};`)}</script>
+        <link rel="stylesheet" href={`/static/app.css?v=${ASSET_VER}`} />
+        <script>
+          {raw(`window.__CURRENT_USER__ = ${initialUserJson};
+try { var t = localStorage.getItem('auditpro_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}`)}
+        </script>
       </head>
-      <body class="h-screen overflow-hidden flex text-sm antialiased">
-        <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+      <body class="h-screen overflow-hidden flex bg-base-200 text-base-content text-sm antialiased">
+        <div id="toast-container" class="toast toast-top toast-end z-50 pointer-events-none"></div>
         <Sidebar isAdmin={isAdmin} />
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
           <TopHeader user={user} canCreateOrEdit={canCreateOrEdit} />
           <main class="flex-1 overflow-y-auto p-5 space-y-5">{children}</main>
         </div>
         {overlays}
-        <script src="/static/app.js"></script>
+        <script src={`/static/app.js?v=${ASSET_VER}`}></script>
       </body>
     </html>
   )

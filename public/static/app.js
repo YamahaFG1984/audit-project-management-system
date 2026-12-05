@@ -83,14 +83,14 @@
 
   function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container')
-    const colors = {
-      success: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-      info: 'bg-blue-50 border-blue-200 text-[#1E3A8A]',
-      warning: 'bg-amber-50 border-amber-200 text-amber-700',
-      error: 'bg-rose-50 border-rose-200 text-rose-700',
+    const alertClass = {
+      success: 'alert-success',
+      info: 'alert-info',
+      warning: 'alert-warning',
+      error: 'alert-error',
     }
     const toast = document.createElement('div')
-    toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-lg border shadow-md text-xs font-medium flex items-center gap-2 ${colors[type] || colors.info}`
+    toast.className = `toast-enter alert ${alertClass[type] || 'alert-info'} pointer-events-auto shadow-lg py-2.5 px-4 text-xs font-medium`
     toast.textContent = message
     container.appendChild(toast)
     setTimeout(() => {
@@ -98,6 +98,27 @@
       toast.style.transition = 'opacity 0.25s'
       setTimeout(() => toast.remove(), 250)
     }, 3000)
+  }
+
+  function highlightActiveThemeBtn(theme) {
+    document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+      const active = btn.getAttribute('data-theme-btn') === theme
+      btn.classList.toggle('border-primary', active)
+      btn.classList.toggle('bg-primary/10', active)
+      btn.classList.toggle('text-primary', active)
+      btn.classList.toggle('font-semibold', active)
+      btn.classList.toggle('border-base-300', !active)
+      btn.classList.toggle('bg-base-100', !active)
+    })
+  }
+
+  function setAppTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme)
+    highlightActiveThemeBtn(theme)
+    try {
+      localStorage.setItem('auditpro_theme', theme)
+    } catch {}
+    showToast(`已切换界面主题：${theme}`, 'info')
   }
 
   async function apiFetch(url, options = {}) {
@@ -130,15 +151,13 @@
   function openModal(id) {
     const el = document.getElementById(id)
     if (!el) return
-    el.classList.remove('hidden')
-    el.classList.add('flex')
+    el.classList.add('modal-open')
   }
 
   function closeModal(id) {
     const el = document.getElementById(id)
     if (!el) return
-    el.classList.add('hidden')
-    el.classList.remove('flex')
+    el.classList.remove('modal-open')
   }
 
   // ==================== 导航与全局筛选 ====================
@@ -233,13 +252,14 @@
     document.getElementById('kpi-total-projects').textContent = k.totalProjects
     document.getElementById('kpi-yoy-growth').textContent = `${k.yoyProjectGrowth >= 0 ? '+' : ''}${k.yoyProjectGrowth}% 同比`
     document.getElementById('kpi-project-sub').innerHTML = `
-      <span>外勤/底稿 <b class="text-[#409EFF]">${k.fieldworkCount}</b></span>
-      <span>复核中 <b class="text-amber-500">${k.reviewCount}</b></span>
-      <span class="text-rose-500 font-medium">逾期 ${k.overdueCount}</span>
+      <span>外勤/底稿 <b class="text-primary">${k.fieldworkCount}</b></span>
+      <span>复核中 <b class="text-warning">${k.reviewCount}</b></span>
+      <span class="text-error font-medium">逾期 ${k.overdueCount}</span>
     `
     document.getElementById('kpi-output-val').textContent = k.outputTotal.toLocaleString()
     document.getElementById('kpi-output-rate').textContent = `${k.outputTargetRate}%`
-    document.getElementById('kpi-output-bar').style.width = `${Math.min(100, k.outputTargetRate)}%`
+    const outBar = document.getElementById('kpi-output-bar')
+    if (outBar) outBar.value = Math.min(100, k.outputTargetRate)
     document.getElementById('kpi-collect-val').textContent = k.collectedTotal.toLocaleString()
     document.getElementById('kpi-collect-rate').textContent = `${k.collectionRate}%`
     document.getElementById('kpi-overdue-val').textContent = `¥${k.overdueAmount.toFixed(1)} 万`
@@ -256,9 +276,9 @@
   function setTrendMode(mode) {
     state.trendMode = mode
     document.getElementById('btn-trend-month').className =
-      mode === 'month' ? 'px-2.5 py-1 bg-[#409EFF] text-white font-medium' : 'px-2.5 py-1 bg-white text-[#606266] hover:bg-slate-50'
+      mode === 'month' ? 'join-item btn btn-xs btn-primary' : 'join-item btn btn-xs btn-outline border-base-300'
     document.getElementById('btn-trend-quarter').className =
-      mode === 'quarter' ? 'px-2.5 py-1 bg-[#409EFF] text-white font-medium' : 'px-2.5 py-1 bg-white text-[#606266] hover:bg-slate-50'
+      mode === 'quarter' ? 'join-item btn btn-xs btn-primary' : 'join-item btn btn-xs btn-outline border-base-300'
     renderTrendChart()
   }
 
@@ -270,15 +290,15 @@
 
     state.charts.trend.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
-      legend: { bottom: 0, textStyle: { fontSize: 11 } },
+      legend: { bottom: 0, textStyle: { fontSize: 11, color: '#64748b' } },
       grid: { top: 20, left: 45, right: 45, bottom: 35 },
-      xAxis: { type: 'category', data: seriesList.map((x) => x.label), axisLine: { lineStyle: { color: '#DCDFE6' } } },
+      xAxis: { type: 'category', data: seriesList.map((x) => x.label), axisLabel: { color: '#64748b' }, axisLine: { lineStyle: { color: '#CBD5E1' } } },
       yAxis: [
-        { type: 'value', name: '万元', nameTextStyle: { fontSize: 11 }, splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
-        { type: 'value', name: '回款率%', min: 0, max: 100, nameTextStyle: { fontSize: 11 }, splitLine: { show: false } },
+        { type: 'value', name: '万元', axisLabel: { color: '#64748b' }, nameTextStyle: { fontSize: 11, color: '#64748b' }, splitLine: { lineStyle: { type: 'dashed', color: 'rgba(148,163,184,0.25)' } } },
+        { type: 'value', name: '回款率%', min: 0, max: 100, axisLabel: { color: '#64748b' }, nameTextStyle: { fontSize: 11, color: '#64748b' }, splitLine: { show: false } },
       ],
       series: [
-        { name: '确认产值', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#409EFF', borderRadius: [3, 3, 0, 0] }, data: seriesList.map((x) => x.output) },
+        { name: '确认产值', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#4B6BFB', borderRadius: [3, 3, 0, 0] }, data: seriesList.map((x) => x.output) },
         { name: '实际回款', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#10B981', borderRadius: [3, 3, 0, 0] }, data: seriesList.map((x) => x.collected) },
         { name: '回款率', type: 'line', yAxisIndex: 1, smooth: true, itemStyle: { color: '#F59E0B' }, data: seriesList.map((x) => x.rate) },
       ],
@@ -292,8 +312,8 @@
     if (!state.charts.stage) state.charts.stage = echarts.init(document.getElementById('chart-stage'))
     state.charts.stage.setOption({
       tooltip: { trigger: 'item', formatter: '{b}: {c}个 ({d}%)' },
-      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11 } },
-      color: ['#94A3B8', '#409EFF', '#6366F1', '#F59E0B', '#10B981', '#1E3A8A'],
+      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: '#64748b' } },
+      color: ['#94A3B8', '#4B6BFB', '#6366F1', '#F59E0B', '#10B981', '#1E3A8A'],
       series: [
         {
           type: 'pie',
@@ -319,8 +339,8 @@
         },
       },
       grid: { top: 15, left: 65, right: 35, bottom: 20 },
-      xAxis: { type: 'value', max: Math.max(130, ...top8.map((x) => x.loadRate + 15)), axisLabel: { formatter: '{value}%' }, splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
-      yAxis: { type: 'category', data: top8.map((s) => s.name) },
+      xAxis: { type: 'value', max: Math.max(130, ...top8.map((x) => x.loadRate + 15)), axisLabel: { formatter: '{value}%', color: '#64748b' }, splitLine: { lineStyle: { type: 'dashed', color: 'rgba(148,163,184,0.25)' } } },
+      yAxis: { type: 'category', data: top8.map((s) => s.name), axisLabel: { color: '#64748b' } },
       series: [
         {
           type: 'bar',
@@ -328,11 +348,11 @@
           data: top8.map((s) => ({
             value: s.loadRate,
             itemStyle: {
-              color: s.loadRate > 100 ? '#F56C6C' : s.loadRate >= 85 ? '#E6A23C' : '#409EFF',
+              color: s.loadRate > 100 ? '#EF4444' : s.loadRate >= 85 ? '#F59E0B' : '#4B6BFB',
               borderRadius: [0, 3, 3, 0],
             },
           })),
-          markLine: { symbol: 'none', lineStyle: { color: '#F56C6C', type: 'dashed' }, data: [{ xAxis: 100, name: '100%警戒线' }] },
+          markLine: { symbol: 'none', lineStyle: { color: '#EF4444', type: 'dashed' }, data: [{ xAxis: 100, name: '100%警戒线' }] },
         },
       ],
     })
@@ -341,13 +361,13 @@
     const depts = state.dashboard.deptComparison
     state.charts.dept.setOption({
       tooltip: { trigger: 'axis' },
-      legend: { bottom: 0, textStyle: { fontSize: 11 } },
+      legend: { bottom: 0, textStyle: { fontSize: 11, color: '#64748b' } },
       grid: { top: 20, left: 45, right: 20, bottom: 35 },
-      xAxis: { type: 'category', data: depts.map((d) => d.deptName) },
-      yAxis: { type: 'value', name: '万元', splitLine: { lineStyle: { type: 'dashed', color: '#EBEEF5' } } },
+      xAxis: { type: 'category', data: depts.map((d) => d.deptName), axisLabel: { color: '#64748b' } },
+      yAxis: { type: 'value', name: '万元', axisLabel: { color: '#64748b' }, nameTextStyle: { color: '#64748b' }, splitLine: { lineStyle: { type: 'dashed', color: 'rgba(148,163,184,0.25)' } } },
       series: [
         { name: '目标产值', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#CBD5E1' }, data: depts.map((d) => d.targetOutput) },
-        { name: '已确认产值', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#409EFF' }, data: depts.map((d) => d.confirmedOutput) },
+        { name: '已确认产值', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#4B6BFB' }, data: depts.map((d) => d.confirmedOutput) },
         { name: '已回款金额', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#10B981' }, data: depts.map((d) => d.collectedAmount) },
       ],
     })
@@ -357,32 +377,32 @@
     const tbody = document.getElementById('dashboard-project-tbody')
     const list = state.dashboard.keyProjects || []
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">当前筛选条件下暂无项目</td></tr>'
+      tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-base-content/40">当前筛选条件下暂无项目</td></tr>'
     } else {
       tbody.innerHTML = list
         .map((p) => {
           const rate = p.contractAmount > 0 ? Math.round((p.collectedAmount / p.contractAmount) * 100) : 0
           return `
             <tr>
-              <td class="py-2.5 px-3">
-                <div class="font-medium text-[#303133]">${esc(p.name)}</div>
-                <div class="text-[11px] text-[#909399]">${esc(p.code)}</div>
+              <td>
+                <div class="font-medium">${esc(p.name)}</div>
+                <div class="text-[11px] text-base-content/50">${esc(p.code)}</div>
               </td>
-              <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-[11px]">${esc(p.bizType)}</span></td>
-              <td class="py-2.5 px-2 text-[#606266]">${esc(p.managerName)}</td>
-              <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-[#606266] text-[11px]">${esc(p.stage)}</span></td>
-              <td class="py-2.5 px-2">
+              <td><span class="badge badge-soft badge-primary badge-xs">${esc(p.bizType)}</span></td>
+              <td class="text-base-content/75">${esc(p.managerName)}</td>
+              <td><span class="badge badge-ghost badge-xs">${esc(p.stage)}</span></td>
+              <td>
                 <div class="flex items-center gap-1.5">
-                  <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#409EFF]" style="width:${p.progress}%"></div></div>
-                  <span class="text-[11px] text-[#606266]">${p.progress}%</span>
+                  <progress class="progress progress-primary flex-1 h-1.5" value="${p.progress}" max="100"></progress>
+                  <span class="text-[11px] text-base-content/70">${p.progress}%</span>
                 </div>
               </td>
-              <td class="py-2.5 px-2 text-right">
-                <div class="font-medium text-[#303133]">¥${Number(p.outputAmount).toFixed(1)}万</div>
-                <div class="text-[11px] ${rate < 50 ? 'text-rose-500' : 'text-emerald-600'}">回款 ${rate}%</div>
+              <td class="text-right">
+                <div class="font-medium">¥${Number(p.outputAmount).toFixed(1)}万</div>
+                <div class="text-[11px] ${rate < 50 ? 'text-error' : 'text-success'}">回款 ${rate}%</div>
               </td>
-              <td class="py-2.5 px-2 text-center">
-                <button type="button" onclick="openProjectDrawer(${p.id})" class="text-xs text-[#409EFF] hover:underline">详情</button>
+              <td class="text-center">
+                <button type="button" onclick="openProjectDrawer(${p.id})" class="btn btn-ghost btn-xs text-primary">详情</button>
               </td>
             </tr>`
         })
@@ -391,32 +411,26 @@
 
     const todos = state.dashboard.riskTodos || []
     document.getElementById('risk-todo-count').textContent = `${todos.length} 项待处理`
-    const styleMap = {
-      rose: 'bg-rose-50/70 border-rose-100 text-rose-700',
-      amber: 'bg-amber-50/70 border-amber-100 text-amber-700',
-      blue: 'bg-blue-50/70 border-blue-100 text-[#1E3A8A]',
-      slate: 'bg-slate-50 border-slate-200 text-[#303133]',
-    }
-    const btnMap = {
-      rose: 'text-rose-600 border-rose-200 hover:bg-rose-50',
-      amber: 'text-amber-600 border-amber-200 hover:bg-amber-50',
-      blue: 'text-[#409EFF] border-blue-200 hover:bg-blue-50',
-      slate: 'text-[#606266] border-slate-200 hover:bg-slate-100',
+    const alertStyleMap = {
+      rose: 'alert-error alert-soft',
+      amber: 'alert-warning alert-soft',
+      blue: 'alert-info alert-soft',
+      slate: 'bg-base-200/70 border border-base-300',
     }
     document.getElementById('risk-todo-list').innerHTML = todos.length
       ? todos
           .map(
             (t) => `
-          <div class="p-3 rounded-lg border flex items-start justify-between gap-2 ${styleMap[t.level] || styleMap.slate}">
+          <div class="alert ${alertStyleMap[t.level] || alertStyleMap.slate} p-3 flex items-start justify-between gap-2">
             <div>
               <div class="text-xs font-semibold">${esc(t.title)}</div>
               <div class="text-[11px] opacity-80 mt-0.5">${esc(t.desc)}</div>
             </div>
-            <button type="button" onclick="switchView('${t.targetView}')" class="shrink-0 px-2 py-1 rounded bg-white border text-[11px] ${btnMap[t.level] || btnMap.slate}">${esc(t.actionLabel)}</button>
+            <button type="button" onclick="switchView('${t.targetView}')" class="btn btn-xs bg-base-100 border-base-300 shrink-0">${esc(t.actionLabel)}</button>
           </div>`,
           )
           .join('')
-      : '<div class="py-8 text-center text-xs text-slate-400">当前无风险预警事项</div>'
+      : '<div class="py-8 text-center text-xs text-base-content/40">当前无风险预警事项</div>'
   }
 
   // ==================== VIEW 2: 项目立项与台账 ====================
@@ -451,7 +465,7 @@
     const canDelete = ['admin', 'partner'].includes(CURRENT_USER.role)
 
     if (!state.projects.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-slate-400">未检索到匹配的审计项目</td></tr>'
+      tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-base-content/40">未检索到匹配的审计项目</td></tr>'
       return
     }
 
@@ -459,28 +473,28 @@
       .map(
         (p) => `
       <tr>
-        <td class="py-2.5 px-3 font-mono text-xs text-[#606266]">${esc(p.code)}</td>
-        <td class="py-2.5 px-3">
-          <div class="font-medium text-[#303133]">${esc(p.name)}</div>
-          <div class="text-[11px] text-[#909399]">${esc(p.clientName)}</div>
+        <td class="font-mono text-xs text-base-content/70">${esc(p.code)}</td>
+        <td>
+          <div class="font-medium">${esc(p.name)}</div>
+          <div class="text-[11px] text-base-content/50">${esc(p.clientName)}</div>
         </td>
-        <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-[11px]">${esc(p.bizType)}</span></td>
-        <td class="py-2.5 px-2 text-[#606266]">${esc(p.deptName)}</td>
-        <td class="py-2.5 px-2 text-[#303133]">${esc(p.managerName)}</td>
-        <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-[#606266] text-[11px]">${esc(p.stage)}</span></td>
-        <td class="py-2.5 px-2">
+        <td><span class="badge badge-soft badge-primary badge-xs">${esc(p.bizType)}</span></td>
+        <td class="text-base-content/75">${esc(p.deptName)}</td>
+        <td>${esc(p.managerName)}</td>
+        <td><span class="badge badge-ghost badge-xs">${esc(p.stage)}</span></td>
+        <td>
           <div class="flex items-center gap-1.5">
-            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#409EFF]" style="width:${p.progress}%"></div></div>
+            <progress class="progress progress-primary flex-1 h-1.5" value="${p.progress}" max="100"></progress>
             <span class="text-[11px]">${p.progress}%</span>
           </div>
         </td>
-        <td class="py-2.5 px-2 text-right font-medium">¥${Number(p.contractAmount).toFixed(1)}</td>
-        <td class="py-2.5 px-2 text-center">
-          <span class="px-2 py-0.5 rounded text-[11px] ${p.archiveStatus === '已归档锁定' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">${esc(p.archiveStatus)}</span>
+        <td class="text-right font-medium">¥${Number(p.contractAmount).toFixed(1)}</td>
+        <td class="text-center">
+          <span class="badge badge-soft badge-xs ${p.archiveStatus === '已归档锁定' ? 'badge-success' : 'badge-warning'}">${esc(p.archiveStatus)}</span>
         </td>
-        <td class="py-2.5 px-3 text-center space-x-2">
-          <button type="button" onclick="openProjectDrawer(${p.id})" class="text-xs text-[#409EFF] hover:underline">详情</button>
-          ${canDelete ? `<button type="button" onclick="deleteProjectById(${p.id}, '${esc(p.name)}')" class="text-xs text-rose-500 hover:underline">删除</button>` : ''}
+        <td class="text-center whitespace-nowrap">
+          <button type="button" onclick="openProjectDrawer(${p.id})" class="btn btn-ghost btn-xs text-primary">详情</button>
+          ${canDelete ? `<button type="button" onclick="deleteProjectById(${p.id}, '${esc(p.name)}')" class="btn btn-ghost btn-xs text-error">删除</button>` : ''}
         </td>
       </tr>`,
       )
@@ -591,18 +605,18 @@
       const stages = ['立项分配', '现场外勤', '底稿编制', '三级复核', '报告出具', '归档结项']
 
       document.getElementById('drawer-content').innerHTML = `
-        <div class="p-4 rounded-lg bg-slate-50 border border-slate-200/70 space-y-2">
+        <div class="p-4 rounded-box bg-base-200/70 border border-base-300 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-mono text-xs text-[#909399]">${esc(p.code)}</span>
-            <span class="px-2 py-0.5 rounded bg-blue-50 text-[#409EFF] text-xs font-medium">${esc(p.stage)}</span>
+            <span class="font-mono text-xs text-base-content/50">${esc(p.code)}</span>
+            <span class="badge badge-soft badge-primary badge-sm font-medium">${esc(p.stage)}</span>
           </div>
-          <div class="font-bold text-base text-[#303133]">${esc(p.name)}</div>
-          <div class="text-xs text-[#606266]">客户：${esc(p.clientName)} · 部门：${esc(p.deptName)} · 经理：${esc(p.managerName)}</div>
+          <div class="font-bold text-base">${esc(p.name)}</div>
+          <div class="text-xs text-base-content/70">客户：${esc(p.clientName)} · 部门：${esc(p.deptName)} · 经理：${esc(p.managerName)}</div>
           ${
             canEditStage
               ? `<div class="pt-2 flex items-center gap-2">
-                  <span class="text-[11px] text-[#909399]">调整阶段:</span>
-                  <select onchange="quickUpdateProjectStage(${p.id}, this.value)" class="h-7 px-2 rounded border border-[#DCDFE6] bg-white text-xs">
+                  <span class="text-[11px] text-base-content/60">调整阶段:</span>
+                  <select onchange="quickUpdateProjectStage(${p.id}, this.value)" class="select select-bordered select-xs w-auto">
                     ${stages.map((s) => `<option value="${s}" ${s === p.stage ? 'selected' : ''}>${s}</option>`).join('')}
                   </select>
                 </div>`
@@ -610,27 +624,36 @@
           }
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">合同额</div><div class="font-bold text-[#303133] mt-1">¥${Number(p.contractAmount).toFixed(1)}万</div></div>
-          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">已确认产值</div><div class="font-bold text-[#1E3A8A] mt-1">¥${Number(p.outputAmount).toFixed(1)}万</div></div>
-          <div class="p-3 rounded-lg border border-[#EBEEF5]"><div class="text-[11px] text-[#909399]">已回款</div><div class="font-bold text-emerald-600 mt-1">¥${Number(p.collectedAmount).toFixed(1)}万</div></div>
+        <div class="stats stats-horizontal border border-base-300 w-full shadow-xs">
+          <div class="stat p-3 place-items-center">
+            <div class="stat-title text-[11px]">合同额</div>
+            <div class="stat-value text-base">¥${Number(p.contractAmount).toFixed(1)}万</div>
+          </div>
+          <div class="stat p-3 place-items-center">
+            <div class="stat-title text-[11px]">已确认产值</div>
+            <div class="stat-value text-base text-primary">¥${Number(p.outputAmount).toFixed(1)}万</div>
+          </div>
+          <div class="stat p-3 place-items-center">
+            <div class="stat-title text-[11px]">已回款</div>
+            <div class="stat-value text-base text-success">¥${Number(p.collectedAmount).toFixed(1)}万</div>
+          </div>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-2.5">
-            <h4 class="font-semibold text-xs text-[#303133]">任务进度与审计里程碑（勾选自动重算产值）</h4>
-            <span class="text-xs font-semibold text-[#409EFF]">${p.progress}%</span>
+            <h4 class="font-semibold text-xs">任务进度与审计里程碑（勾选自动重算产值）</h4>
+            <span class="badge badge-soft badge-primary badge-sm font-semibold">${p.progress}%</span>
           </div>
           <div class="space-y-2">
             ${(data.tasks || [])
               .map(
                 (t) => `
-              <div class="p-2.5 rounded-lg border border-[#EBEEF5] flex items-center justify-between gap-2 text-xs">
+              <div class="p-2.5 rounded-box border border-base-300 flex items-center justify-between gap-2 text-xs">
                 <div>
-                  <div class="font-medium text-[#303133]">${esc(t.title)}</div>
-                  <div class="text-[11px] text-[#909399]">${esc(t.stage)} · 权重 ${t.weight}% ${t.assigneeName ? `· 负责人 ${esc(t.assigneeName)}` : ''}</div>
+                  <div class="font-medium">${esc(t.title)}</div>
+                  <div class="text-[11px] text-base-content/55">${esc(t.stage)} · 权重 ${t.weight}% ${t.assigneeName ? `· 负责人 ${esc(t.assigneeName)}` : ''}</div>
                 </div>
-                <select onchange="updateTaskStatus(${p.id}, ${t.id}, this.value)" class="h-7 px-2 rounded border border-[#DCDFE6] text-[11px] bg-white">
+                <select onchange="updateTaskStatus(${p.id}, ${t.id}, this.value)" class="select select-bordered select-xs w-auto">
                   <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>未开始</option>
                   <option value="doing" ${t.status === 'doing' ? 'selected' : ''}>进行中</option>
                   <option value="done" ${t.status === 'done' ? 'selected' : ''}>已完成</option>
@@ -642,29 +665,29 @@
         </div>
 
         <div>
-          <h4 class="font-semibold text-xs text-[#303133] mb-2">项目组成员与分配工时</h4>
+          <h4 class="font-semibold text-xs mb-2">项目组成员与分配工时</h4>
           <div class="flex flex-wrap gap-1.5">
             ${(data.members || [])
               .map(
-                (m) => `<span class="px-2 py-1 rounded bg-slate-100 text-xs text-[#606266]">${esc(m.staffName)} (${esc(m.projectRole)} · ${m.assignedHours}h)</span>`,
+                (m) => `<span class="badge badge-ghost badge-sm">${esc(m.staffName)} (${esc(m.projectRole)} · ${m.assignedHours}h)</span>`,
               )
-              .join('') || '<span class="text-xs text-slate-400">暂无成员记录</span>'}
+              .join('') || '<span class="text-xs text-base-content/40">暂无成员记录</span>'}
           </div>
         </div>
 
         <div>
-          <h4 class="font-semibold text-xs text-[#303133] mb-2">近期回款与产值确认流水</h4>
+          <h4 class="font-semibold text-xs mb-2">近期回款与产值确认流水</h4>
           <div class="space-y-1.5 text-xs">
             ${(data.records || [])
               .slice(0, 6)
               .map(
                 (r) => `
-              <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-50 border border-slate-100">
+              <div class="flex items-center justify-between px-3 py-2 rounded-box bg-base-200/60 border border-base-200">
                 <span>${esc(r.occurredOn)} · ${r.recordType === 'collection' ? '回款入账' : '产值确认'} · ${esc(r.remark)}</span>
-                <b class="${r.recordType === 'collection' ? 'text-emerald-600' : 'text-[#1E3A8A]'}">¥${Number(r.amount).toFixed(1)}万</b>
+                <b class="${r.recordType === 'collection' ? 'text-success' : 'text-primary'}">¥${Number(r.amount).toFixed(1)}万</b>
               </div>`,
               )
-              .join('') || '<div class="text-slate-400">暂无流水</div>'}
+              .join('') || '<div class="text-base-content/40">暂无流水</div>'}
           </div>
         </div>
       `
@@ -722,37 +745,32 @@
     const canReassign = ['admin', 'partner', 'manager'].includes(CURRENT_USER.role)
     document.getElementById('workload-tbody').innerHTML = data.staffList
       .map((s) => {
-        const badge =
-          s.loadRate > 100
-            ? 'bg-rose-50 text-rose-600'
-            : s.loadRate >= 80
-              ? 'bg-amber-50 text-amber-600'
-              : 'bg-emerald-50 text-emerald-600'
-        const barColor = s.loadRate > 100 ? 'bg-rose-500' : s.loadRate >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+        const badge = s.loadRate > 100 ? 'badge-error' : s.loadRate >= 80 ? 'badge-warning' : 'badge-success'
+        const progColor = s.loadRate > 100 ? 'progress-error' : s.loadRate >= 80 ? 'progress-warning' : 'progress-success'
         return `
           <tr>
-            <td class="py-2.5 px-3"><span class="font-medium text-[#303133]">${esc(s.name)}</span> <span class="text-[11px] text-[#909399]">(${esc(s.rank)})</span></td>
-            <td class="py-2.5 px-2 text-[#606266]">${esc(s.deptName)}</td>
-            <td class="py-2.5 px-2">
+            <td><span class="font-medium">${esc(s.name)}</span> <span class="text-[11px] text-base-content/50">(${esc(s.rank)})</span></td>
+            <td class="text-base-content/75">${esc(s.deptName)}</td>
+            <td>
               <div class="flex flex-wrap gap-1">
                 ${s.projects
-                  .map((pr) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] text-[#606266]">${esc(pr.projectName)} (${pr.assignedHours}h)</span>`)
-                  .join('') || '<span class="text-[11px] text-slate-400">暂无在审分配</span>'}
+                  .map((pr) => `<span class="badge badge-ghost badge-xs">${esc(pr.projectName)} (${pr.assignedHours}h)</span>`)
+                  .join('') || '<span class="text-[11px] text-base-content/40">暂无在审分配</span>'}
               </div>
             </td>
-            <td class="py-2.5 px-2 text-right font-mono text-xs">${s.assignedHours}h / ${s.stdHours}h</td>
-            <td class="py-2.5 px-2">
+            <td class="text-right font-mono text-xs">${s.assignedHours}h / ${s.stdHours}h</td>
+            <td>
               <div class="flex items-center gap-2">
-                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor}" style="width:${Math.min(100, s.loadRate)}%"></div></div>
+                <progress class="progress ${progColor} flex-1 h-2" value="${Math.min(100, s.loadRate)}" max="100"></progress>
                 <span class="text-xs font-semibold w-10 text-right">${s.loadRate}%</span>
               </div>
             </td>
-            <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${badge}">${esc(s.status)}</span></td>
-            <td class="py-2.5 px-3 text-center">
+            <td class="text-center"><span class="badge badge-soft badge-xs font-medium ${badge}">${esc(s.status)}</span></td>
+            <td class="text-center">
               ${
                 canReassign
-                  ? `<button type="button" onclick="openReassignModal(${s.id})" class="text-xs text-[#409EFF] hover:underline">项目调配</button>`
-                  : '<span class="text-[11px] text-slate-400">只读</span>'
+                  ? `<button type="button" onclick="openReassignModal(${s.id})" class="btn btn-ghost btn-xs text-primary">项目调配</button>`
+                  : '<span class="text-[11px] text-base-content/40">只读</span>'
               }
             </td>
           </tr>`
@@ -764,17 +782,17 @@
       state.charts.deptWl.setOption({
         tooltip: { trigger: 'axis' },
         grid: { top: 20, left: 45, right: 20, bottom: 25 },
-        xAxis: { type: 'category', data: data.deptAverages.map((d) => d.deptName) },
-        yAxis: { type: 'value', max: 140, axisLabel: { formatter: '{value}%' } },
+        xAxis: { type: 'category', data: data.deptAverages.map((d) => d.deptName), axisLabel: { color: '#64748b' } },
+        yAxis: { type: 'value', max: 140, axisLabel: { formatter: '{value}%', color: '#64748b' } },
         series: [
           {
             type: 'bar',
             barMaxWidth: 36,
             data: data.deptAverages.map((d) => ({
               value: d.avgLoadRate,
-              itemStyle: { color: d.avgLoadRate > 100 ? '#F56C6C' : '#409EFF', borderRadius: [4, 4, 0, 0] },
+              itemStyle: { color: d.avgLoadRate > 100 ? '#EF4444' : '#4B6BFB', borderRadius: [4, 4, 0, 0] },
             })),
-            markLine: { symbol: 'none', lineStyle: { color: '#F56C6C', type: 'dashed' }, data: [{ yAxis: 100 }] },
+            markLine: { symbol: 'none', lineStyle: { color: '#EF4444', type: 'dashed' }, data: [{ yAxis: 100 }] },
           },
         ],
       })
@@ -832,26 +850,21 @@
     const canRecord = ['admin', 'partner', 'manager'].includes(CURRENT_USER.role)
     document.getElementById('finance-tbody').innerHTML = data.projects
       .map((p) => {
-        const badge =
-          p.status === '已结清'
-            ? 'bg-emerald-50 text-emerald-600'
-            : p.status === '逾期预警'
-              ? 'bg-rose-50 text-rose-600'
-              : 'bg-blue-50 text-[#409EFF]'
+        const badge = p.status === '已结清' ? 'badge-success' : p.status === '逾期预警' ? 'badge-error' : 'badge-primary'
         return `
           <tr>
-            <td class="py-2.5 px-3 font-medium text-[#303133]">${esc(p.name)}</td>
-            <td class="py-2.5 px-2 text-right">¥${Number(p.contractAmount).toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-center">${p.progress}%</td>
-            <td class="py-2.5 px-2 text-right font-medium text-[#1E3A8A]">¥${Number(p.outputAmount).toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-right font-medium text-emerald-600">¥${Number(p.collectedAmount).toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-right ${p.arBalance > 30 ? 'text-rose-600 font-semibold' : ''}">¥${Number(p.arBalance).toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] ${badge}">${esc(p.status)}</span></td>
-            <td class="py-2.5 px-3 text-center">
+            <td class="font-medium">${esc(p.name)}</td>
+            <td class="text-right">¥${Number(p.contractAmount).toFixed(1)}</td>
+            <td class="text-center">${p.progress}%</td>
+            <td class="text-right font-medium text-primary">¥${Number(p.outputAmount).toFixed(1)}</td>
+            <td class="text-right font-medium text-success">¥${Number(p.collectedAmount).toFixed(1)}</td>
+            <td class="text-right ${p.arBalance > 30 ? 'text-error font-semibold' : ''}">¥${Number(p.arBalance).toFixed(1)}</td>
+            <td class="text-center"><span class="badge badge-soft badge-xs ${badge}">${esc(p.status)}</span></td>
+            <td class="text-center">
               ${
                 canRecord
-                  ? `<button type="button" onclick="openFinanceModal(${p.id})" class="text-xs text-[#409EFF] hover:underline">登记回款</button>`
-                  : '<span class="text-[11px] text-slate-400">只读</span>'
+                  ? `<button type="button" onclick="openFinanceModal(${p.id})" class="btn btn-ghost btn-xs text-primary">登记回款</button>`
+                  : '<span class="text-[11px] text-base-content/40">只读</span>'
               }
             </td>
           </tr>`
@@ -860,17 +873,17 @@
 
     if (window.echarts) {
       if (!state.charts.arAging) state.charts.arAging = echarts.init(document.getElementById('chart-ar-aging'))
-      const colors = ['#409EFF', '#6366F1', '#F59E0B', '#F56C6C']
+      const colors = ['#4B6BFB', '#6366F1', '#F59E0B', '#EF4444']
       state.charts.arAging.setOption({
         tooltip: { trigger: 'axis' },
         grid: { top: 20, left: 45, right: 20, bottom: 25 },
-        xAxis: { type: 'category', data: data.aging.map((a) => a.label) },
-        yAxis: { type: 'value', name: '万元' },
+        xAxis: { type: 'category', data: data.aging.map((a) => a.label), axisLabel: { color: '#64748b' } },
+        yAxis: { type: 'value', name: '万元', axisLabel: { color: '#64748b' }, nameTextStyle: { color: '#64748b' } },
         series: [
           {
             type: 'bar',
             barMaxWidth: 40,
-            data: data.aging.map((a, idx) => ({ value: a.amount, itemStyle: { color: colors[idx] || '#409EFF', borderRadius: [4, 4, 0, 0] } })),
+            data: data.aging.map((a, idx) => ({ value: a.amount, itemStyle: { color: colors[idx] || '#4B6BFB', borderRadius: [4, 4, 0, 0] } })),
           },
         ],
       })
@@ -929,11 +942,11 @@
     document.getElementById('archive-tree').innerHTML = data.folders
       .map(
         (f) => `
-      <button type="button" onclick="selectArchiveFolder('${esc(f.folderCode)}')" class="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition-colors ${
-        data.activeFolder.folderCode === f.folderCode ? 'bg-blue-50 text-[#409EFF] font-semibold' : 'text-[#606266] hover:bg-slate-50'
+      <button type="button" onclick="selectArchiveFolder('${esc(f.folderCode)}')" class="btn btn-sm btn-block justify-between font-normal text-xs ${
+        data.activeFolder.folderCode === f.folderCode ? 'btn-soft btn-primary font-semibold' : 'btn-ghost'
       }">
         <span>📁 ${esc(f.name)}</span>
-        ${f.locked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600">已锁定</span>' : '<span class="text-[10px] text-slate-400">可编辑</span>'}
+        ${f.locked ? '<span class="badge badge-soft badge-success badge-xs">已锁定</span>' : '<span class="badge badge-ghost badge-xs">可编辑</span>'}
       </button>`,
       )
       .join('')
@@ -942,47 +955,42 @@
     const lockBtn = document.getElementById('btn-toggle-folder-lock')
     lockBtn.textContent = data.activeFolder.locked ? '解锁该目录' : '归档锁定该目录'
     lockBtn.disabled = !data.myPermissions.canLock
-    lockBtn.classList.toggle('opacity-40', !data.myPermissions.canLock)
 
     const uploadLabel = document.getElementById('upload-paper-label')
     const canUploadNow = data.myPermissions.canUpload && !data.activeFolder.locked
-    uploadLabel.classList.toggle('opacity-40', !canUploadNow)
+    uploadLabel.classList.toggle('btn-disabled', !canUploadNow)
     uploadLabel.classList.toggle('pointer-events-none', !canUploadNow)
 
     const canReview = ['admin', 'partner', 'manager', 'reviewer'].includes(CURRENT_USER.role)
     const filesTbody = document.getElementById('archive-files-tbody')
 
     if (!data.myPermissions.canView) {
-      filesTbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-rose-500">当前角色无权查看该目录底稿</td></tr>'
+      filesTbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-error">当前角色无权查看该目录底稿</td></tr>'
     } else if (!data.files.length) {
-      filesTbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">当前目录暂无底稿文件，可点击右上角上传</td></tr>'
+      filesTbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-base-content/40">当前目录暂无底稿文件，可点击右上角上传</td></tr>'
     } else {
       filesTbody.innerHTML = data.files
         .map(
           (f) => `
         <tr>
-          <td class="py-2 px-2">
-            <div class="font-medium text-[#303133]">${esc(f.fileName)}</div>
-            ${f.reviewerNote ? `<div class="text-[10px] text-[#909399]">复核意见：${esc(f.reviewerNote)}</div>` : ''}
+          <td>
+            <div class="font-medium">${esc(f.fileName)}</div>
+            ${f.reviewerNote ? `<div class="text-[10px] text-base-content/50">复核意见：${esc(f.reviewerNote)}</div>` : ''}
           </td>
-          <td class="py-2 px-2 text-[#909399]">${fmtSize(f.fileSize)}</td>
-          <td class="py-2 px-2 text-[#606266]">${esc(f.uploaderName)}</td>
-          <td class="py-2 px-2 text-center">
-            <span class="px-1.5 py-0.5 rounded text-[11px] ${
-              f.reviewStatus === '已通过'
-                ? 'bg-emerald-50 text-emerald-600'
-                : f.reviewStatus === '已退回'
-                  ? 'bg-rose-50 text-rose-600'
-                  : 'bg-amber-50 text-amber-600'
+          <td class="text-base-content/60">${fmtSize(f.fileSize)}</td>
+          <td class="text-base-content/75">${esc(f.uploaderName)}</td>
+          <td class="text-center">
+            <span class="badge badge-soft badge-xs ${
+              f.reviewStatus === '已通过' ? 'badge-success' : f.reviewStatus === '已退回' ? 'badge-error' : 'badge-warning'
             }">${esc(f.reviewStatus)}</span>
           </td>
-          <td class="py-2 px-2 text-center">
-            <span class="px-1.5 py-0.5 rounded text-[11px] ${f.securityLevel === '绝密' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-[#1E3A8A]'}">${esc(f.securityLevel)}</span>
+          <td class="text-center">
+            <span class="badge badge-soft badge-xs ${f.securityLevel === '绝密' ? 'badge-error' : 'badge-info'}">${esc(f.securityLevel)}</span>
           </td>
-          <td class="py-2 px-2 text-center space-x-2 whitespace-nowrap">
-            <button type="button" onclick="previewPaper(${f.id})" class="text-xs text-[#409EFF] hover:underline">水印预览</button>
-            <button type="button" onclick="downloadPaper(${f.id}, '${esc(f.fileName)}')" class="text-xs text-emerald-600 hover:underline">下载</button>
-            ${canReview ? `<button type="button" onclick="openReviewModal(${f.id}, '${esc(f.fileName)}', '${esc(f.reviewStatus)}', '${esc(f.reviewerNote || '')}')" class="text-xs text-amber-600 hover:underline">复核</button>` : ''}
+          <td class="text-center whitespace-nowrap">
+            <button type="button" onclick="previewPaper(${f.id})" class="btn btn-ghost btn-xs text-primary">水印预览</button>
+            <button type="button" onclick="downloadPaper(${f.id}, '${esc(f.fileName)}')" class="btn btn-ghost btn-xs text-success">下载</button>
+            ${canReview ? `<button type="button" onclick="openReviewModal(${f.id}, '${esc(f.fileName)}', '${esc(f.reviewStatus)}', '${esc(f.reviewerNote || '')}')" class="btn btn-ghost btn-xs text-warning">复核</button>` : ''}
           </td>
         </tr>`,
         )
@@ -994,14 +1002,14 @@
       .map(
         (row) => `
       <tr>
-        <td class="py-2 px-3 font-medium text-[#303133]">${esc(row.roleLabel)}</td>
+        <td class="font-medium">${esc(row.roleLabel)}</td>
         ${['canView', 'canPreview', 'canDownload', 'canUpload', 'canLock']
           .map(
             (k) => `
-          <td class="py-2 px-2 text-center">
+          <td class="text-center">
             <input type="checkbox" ${row[k] ? 'checked' : ''} ${canEditMatrix ? '' : 'disabled'}
               onchange="togglePermission('${esc(row.roleKey)}', '${k}', this.checked)"
-              class="w-4 h-4 accent-[#409EFF] ${canEditMatrix ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}" />
+              class="checkbox checkbox-primary checkbox-sm" />
           </td>`,
           )
           .join('')}
@@ -1131,25 +1139,25 @@
 
     const uTbody = document.getElementById('admin-users-tbody')
     if (!state.adminUsers.length) {
-      uTbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">暂无业务角色账号，点击右上角「新增业务账号」为合伙人/经理/复核人/助理开通账号</td></tr>'
+      uTbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-base-content/40">暂无业务角色账号，点击右上角「新增业务账号」为合伙人/经理/复核人/助理开通账号</td></tr>'
     } else {
       uTbody.innerHTML = state.adminUsers
         .map(
           (u) => `
         <tr>
-          <td class="py-2.5 px-3 font-mono text-xs text-[#303133]">${esc(u.username)}</td>
-          <td class="py-2.5 px-2 font-medium text-[#303133]">${esc(u.name)}</td>
-          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#1E3A8A] text-[11px]">${esc(ROLE_LABELS[u.role] || u.role)}</span></td>
-          <td class="py-2.5 px-2 text-[#606266]">${esc(u.staffName || '-')}</td>
-          <td class="py-2.5 px-2 text-[#606266]">${esc(u.deptName || '-')}</td>
-          <td class="py-2.5 px-2 text-center">
-            <span class="px-2 py-0.5 rounded text-[11px] ${u.enabled ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">${u.enabled ? '已启用' : '已停用'}</span>
+          <td class="font-mono text-xs">${esc(u.username)}</td>
+          <td class="font-medium">${esc(u.name)}</td>
+          <td><span class="badge badge-soft badge-primary badge-xs">${esc(ROLE_LABELS[u.role] || u.role)}</span></td>
+          <td class="text-base-content/75">${esc(u.staffName || '-')}</td>
+          <td class="text-base-content/75">${esc(u.deptName || '-')}</td>
+          <td class="text-center">
+            <span class="badge badge-soft badge-xs ${u.enabled ? 'badge-success' : 'badge-error'}">${u.enabled ? '已启用' : '已停用'}</span>
           </td>
-          <td class="py-2.5 px-2 text-[11px] text-[#909399]">${esc(fmtTime(u.lastLoginAt))}</td>
-          <td class="py-2.5 px-3 text-center space-x-2 whitespace-nowrap">
-            <button type="button" onclick="openUserModal(${u.id})" class="text-xs text-[#409EFF] hover:underline">编辑/改密</button>
-            <button type="button" onclick="toggleUserEnabled(${u.id}, ${!u.enabled})" class="text-xs text-amber-600 hover:underline">${u.enabled ? '停用' : '启用'}</button>
-            <button type="button" onclick="deleteUser(${u.id}, '${esc(u.username)}')" class="text-xs text-rose-500 hover:underline">删除</button>
+          <td class="text-[11px] text-base-content/55">${esc(fmtTime(u.lastLoginAt))}</td>
+          <td class="text-center whitespace-nowrap">
+            <button type="button" onclick="openUserModal(${u.id})" class="btn btn-ghost btn-xs text-primary">编辑/改密</button>
+            <button type="button" onclick="toggleUserEnabled(${u.id}, ${!u.enabled})" class="btn btn-ghost btn-xs text-warning">${u.enabled ? '停用' : '启用'}</button>
+            <button type="button" onclick="deleteUser(${u.id}, '${esc(u.username)}')" class="btn btn-ghost btn-xs text-error">删除</button>
           </td>
         </tr>`,
         )
@@ -1161,12 +1169,12 @@
       .map(
         (l) => `
       <tr>
-        <td class="py-2 px-3 text-[11px] text-[#909399] whitespace-nowrap">${esc(fmtTime(l.createdAt))}</td>
-        <td class="py-2 px-2 font-mono text-xs text-[#303133]">${esc(l.actor)}</td>
-        <td class="py-2 px-2 text-xs text-[#606266]">${esc(ROLE_LABELS[l.actorRole] || l.actorRole)}</td>
-        <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] text-[#303133]">${esc(ACTION_LABELS[l.action] || l.action)}</span></td>
-        <td class="py-2 px-2 text-[11px] text-[#909399]">${esc(l.entity)}${l.entityId ? ` / ${esc(l.entityId)}` : ''}</td>
-        <td class="py-2 px-3 text-xs text-[#606266]">${esc(l.detail)}</td>
+        <td class="text-[11px] text-base-content/55 whitespace-nowrap">${esc(fmtTime(l.createdAt))}</td>
+        <td class="font-mono text-xs">${esc(l.actor)}</td>
+        <td class="text-xs text-base-content/75">${esc(ROLE_LABELS[l.actorRole] || l.actorRole)}</td>
+        <td><span class="badge badge-ghost badge-xs">${esc(ACTION_LABELS[l.action] || l.action)}</span></td>
+        <td class="text-[11px] text-base-content/55">${esc(l.entity)}${l.entityId ? ` / ${esc(l.entityId)}` : ''}</td>
+        <td class="text-xs text-base-content/75">${esc(l.detail)}</td>
       </tr>`,
       )
       .join('')
@@ -1251,6 +1259,7 @@
 
   // ==================== 暴露给全局事件处理器 ====================
   Object.assign(window, {
+    setAppTheme,
     switchView,
     toggleSidebar,
     onGlobalFilterChange,
@@ -1292,6 +1301,8 @@
   // ==================== 初始化 ====================
   window.addEventListener('DOMContentLoaded', async () => {
     try {
+      const curTheme = document.documentElement.getAttribute('data-theme') || 'corporate'
+      highlightActiveThemeBtn(curTheme)
       await loadMeta()
       await loadDashboardView()
     } catch (err) {

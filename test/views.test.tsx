@@ -58,12 +58,15 @@ describe('视图组件化 SSR 契约与权限裁剪测试', () => {
       'modal-finance',
       'modal-review',
       'modal-user',
+      'theme-switcher',
     ]
 
     for (const id of requiredIds) {
       expect(html, `缺少关键 DOM ID: #${id}`).toContain(`id="${id}"`)
     }
     expect(html).toContain('账号与安全审计')
+    expect(html).toContain('daisyui@5/daisyui.css')
+    expect(html).toContain('data-theme="corporate"')
   })
 
   it('assistant 角色自动裁剪管理员与高权限新建弹窗节点', () => {

@@ -1,6 +1,6 @@
 import type { Child } from 'hono/jsx'
 
-/** 侧边栏导航项原语 */
+/** 侧边栏导航项（daisyUI menu item） */
 export function NavItem({
   id,
   view,
@@ -15,26 +15,28 @@ export function NavItem({
   active?: boolean
 }) {
   return (
-    <button
-      type="button"
-      onclick={`switchView('${view}')`}
-      id={id}
-      class={`nav-item ${active ? 'active ' : ''}w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors`}
-    >
-      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d={iconPath} />
-      </svg>
-      <span class="sidebar-text whitespace-nowrap">{label}</span>
-    </button>
+    <li>
+      <button
+        type="button"
+        onclick={`switchView('${view}')`}
+        id={id}
+        class={`nav-item ${active ? 'active ' : ''}flex items-center gap-3 py-2.5 px-3 rounded-lg font-medium`}
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d={iconPath} />
+        </svg>
+        <span class="sidebar-text whitespace-nowrap">{label}</span>
+      </button>
+    </li>
   )
 }
 
-/** 通用摘要指标卡片 */
+/** 通用摘要指标卡片（daisyUI card） */
 export function StatCard({
   label,
   valueId,
   defaultValue = '--',
-  valueClass = 'text-[#303133]',
+  valueClass = 'text-base-content',
 }: {
   label: string
   valueId: string
@@ -42,16 +44,18 @@ export function StatCard({
   valueClass?: string
 }) {
   return (
-    <div class="el-card p-4">
-      <div class="text-xs text-[#909399]">{label}</div>
-      <div id={valueId} class={`text-2xl font-bold mt-1 ${valueClass}`}>
-        {defaultValue}
+    <div class="card bg-base-100 border border-base-300 shadow-xs">
+      <div class="card-body p-4 gap-1">
+        <div class="text-xs text-base-content/60">{label}</div>
+        <div id={valueId} class={`text-2xl font-bold ${valueClass}`}>
+          {defaultValue}
+        </div>
       </div>
     </div>
   )
 }
 
-/** 通用模态框容器（统一遮罩、标题栏与关闭按钮） */
+/** 通用模态框容器（daisyUI 5 modal + modal-box + modal-backdrop） */
 export function ModalDialog({
   id,
   title,
@@ -66,46 +70,44 @@ export function ModalDialog({
   children: Child
 }) {
   return (
-    <div id={id} class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-      <div class={`bg-white rounded-lg shadow-xl w-full ${maxWidth} overflow-hidden`}>
-        <div class="px-5 py-3.5 border-b border-[#EBEEF5] flex items-center justify-between">
-          <h3 id={titleId} class="font-semibold text-[#303133]">
+    <div id={id} class="modal" role="dialog">
+      <div class={`modal-box p-0 w-full ${maxWidth} overflow-hidden border border-base-300 shadow-2xl`}>
+        <div class="px-5 py-3.5 border-b border-base-200 bg-base-100 flex items-center justify-between">
+          <h3 id={titleId} class="font-semibold text-base text-base-content">
             {title}
           </h3>
           <button
             type="button"
             onclick={`closeModal('${id}')`}
-            class="text-slate-400 hover:text-slate-600 text-xl"
+            class="btn btn-ghost btn-xs btn-circle text-base-content/60"
+            aria-label="关闭"
           >
-            &times;
+            ✕
           </button>
         </div>
         {children}
       </div>
+      <div class="modal-backdrop bg-neutral/40" onclick={`closeModal('${id}')`}></div>
     </div>
   )
 }
 
-/** 通用模态框底部操作栏 */
+/** 通用模态框底部操作栏（daisyUI btn） */
 export function ModalFooter({
   modalId,
   submitLabel,
-  submitClass = 'bg-[#409EFF] hover:bg-[#337ECC]',
+  submitClass = 'btn-primary',
 }: {
   modalId: string
   submitLabel: string
   submitClass?: string
 }) {
   return (
-    <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
-      <button
-        type="button"
-        onclick={`closeModal('${modalId}')`}
-        class="h-8 px-4 rounded-md border border-[#DCDFE6] text-[#606266]"
-      >
+    <div class="pt-3 flex justify-end gap-2 border-t border-base-200">
+      <button type="button" onclick={`closeModal('${modalId}')`} class="btn btn-ghost btn-sm border border-base-300">
         取消
       </button>
-      <button type="submit" class={`h-8 px-4 rounded-md text-white font-medium ${submitClass}`}>
+      <button type="submit" class={`btn btn-sm ${submitClass}`}>
         {submitLabel}
       </button>
     </div>

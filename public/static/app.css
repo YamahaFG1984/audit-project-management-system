@@ -1,6 +1,5 @@
+/* 审翼通 AuditPro · daisyUI 5 辅助样式 */
 body {
-  background-color: #F5F7FA;
-  color: #303133;
   font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
@@ -14,53 +13,21 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: rgba(100, 116, 139, 0.7);
 }
 
-.el-card {
-  background: #FFFFFF;
-  border: 1px solid #EBEEF5;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.04);
-  transition: box-shadow 0.2s ease;
-}
-
-.el-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 21, 41, 0.06);
-}
-
+/* 侧边栏菜单高亮态（与 daisyUI menu-active 协同） */
 .nav-item.active {
-  background-color: #409EFF;
-  color: #FFFFFF;
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
 }
 
-.nav-item:not(.active):hover {
-  background-color: #29384D;
-  color: #FFFFFF;
-}
-
-.el-table th {
-  background-color: #F5F7FA;
-  color: #606266;
-  font-weight: 600;
-  font-size: 13px;
-  border-bottom: 1px solid #EBEEF5;
-}
-
-.el-table td {
-  border-bottom: 1px solid #EBEEF5;
-  font-size: 13px;
-}
-
-.el-table tbody tr:hover {
-  background-color: #F5F7FA;
-}
-
+/* Toast 入场动效 */
 @keyframes slideInRight {
   from {
     transform: translateX(100%);
@@ -73,5 +40,5 @@ body {
 }
 
 .toast-enter {
-  animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: slideInRight 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
