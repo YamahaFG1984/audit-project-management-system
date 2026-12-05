@@ -154,85 +154,97 @@ export function WorkspacePage({ user }: { user: SessionUser }) {
 
         {/* 右侧主体区域 */}
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-          <header class="h-16 bg-white border-b border-[#E4E7ED] px-5 flex items-center justify-between gap-3 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-slate-400 hidden sm:inline">审翼通</span>
+          <header class="min-h-[64px] py-3 px-6 bg-white border-b border-[#E4E7ED] flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-6 gap-y-2.5 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.02)] z-20">
+            <div class="flex items-center gap-2 min-w-0 shrink">
+              <span class="text-slate-400 hidden sm:inline whitespace-nowrap">审翼通</span>
               <span class="text-slate-300 hidden sm:inline">/</span>
-              <span id="header-breadcrumb" class="font-semibold text-[#303133] truncate">
+              <span id="header-breadcrumb" class="font-semibold text-[#303133] whitespace-nowrap truncate">
                 经营驾驶舱
               </span>
               <span
                 id="role-scope-badge"
-                class="hidden xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-[#1E3A8A] border border-blue-200"
+                title={ROLE_SCOPE_BADGE[user.role]}
+                class="hidden 2xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-[#1E3A8A] border border-blue-200 whitespace-nowrap max-w-[280px] truncate"
               >
-                <span class="w-1.5 h-1.5 rounded-full bg-[#409EFF]"></span>
-                {ROLE_SCOPE_BADGE[user.role]}
+                <span class="w-1.5 h-1.5 rounded-full bg-[#409EFF] shrink-0"></span>
+                <span class="truncate">{ROLE_SCOPE_BADGE[user.role]}</span>
               </span>
             </div>
 
-            <div class="flex items-center gap-2.5 flex-wrap justify-end">
-              <select
-                id="global-year"
-                onchange="onGlobalFilterChange()"
-                class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]"
-              >
-                <option value="2026" selected>
-                  2026 年度
-                </option>
-                <option value="2025">2025 年度</option>
-              </select>
-
-              <select
-                id="global-dept"
-                onchange="onGlobalFilterChange()"
-                class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] focus:outline-none focus:border-[#409EFF]"
-              >
-                <option value="ALL" selected>
-                  全部业务部门
-                </option>
-              </select>
-
-              {canCreateOrEdit && (
-                <button
-                  type="button"
-                  onclick="openNewProjectModal()"
-                  class="h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium flex items-center gap-1 shadow-sm transition-colors"
+            <div class="flex items-center gap-3 flex-wrap lg:flex-nowrap justify-end shrink-0">
+              <div class="flex items-center gap-2 shrink-0">
+                <select
+                  id="global-year"
+                  onchange="onGlobalFilterChange()"
+                  class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#409EFF]"
                 >
-                  <span>+ 新建立项</span>
-                </button>
-              )}
+                  <option value="2026" selected>
+                    2026 年度
+                  </option>
+                  <option value="2025">2025 年度</option>
+                </select>
 
-              <button
-                type="button"
-                onclick="exportProjectsCSV(false)"
-                class="h-8 px-3 rounded-md bg-white hover:bg-slate-50 text-[#606266] border border-[#DCDFE6] text-xs font-medium flex items-center gap-1 transition-colors"
-              >
-                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span class="hidden sm:inline">导出报表</span>
-              </button>
-
-              <div class="h-4 w-[1px] bg-slate-200 hidden sm:block"></div>
-
-              <div class="flex items-center gap-2 bg-slate-50 border border-[#DCDFE6] rounded-md px-2.5 h-8">
-                <span class="w-5 h-5 rounded-full bg-[#1E3A8A] text-white text-[11px] font-bold flex items-center justify-center">
-                  {user.name.slice(0, 1)}
-                </span>
-                <span class="text-xs font-medium text-[#303133] hidden md:inline">{user.name}</span>
-                <span class="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-[#1E3A8A] font-medium">
-                  {ROLE_LABELS[user.role]}
-                </span>
+                <select
+                  id="global-dept"
+                  onchange="onGlobalFilterChange()"
+                  class="h-8 px-2.5 rounded-md border border-[#DCDFE6] bg-white text-xs text-[#606266] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#409EFF]"
+                >
+                  <option value="ALL" selected>
+                    全部业务部门
+                  </option>
+                </select>
               </div>
 
-              <form method="post" action="/logout" class="m-0">
+              <div class="flex items-center gap-2 shrink-0">
+                {canCreateOrEdit && (
+                  <button
+                    type="button"
+                    onclick="openNewProjectModal()"
+                    class="h-8 px-3 rounded-md bg-[#409EFF] hover:bg-[#337ECC] text-white text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm transition-colors"
+                  >
+                    <span>+ 新建立项</span>
+                  </button>
+                )}
+
                 <button
-                  type="submit"
-                  class="h-8 px-2.5 rounded-md border border-[#DCDFE6] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs text-[#606266] transition-colors"
+                  type="button"
+                  onclick="exportProjectsCSV(false)"
+                  class="h-8 px-3 rounded-md bg-white hover:bg-slate-50 text-[#606266] border border-[#DCDFE6] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                 >
-                  退出
+                  <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span class="hidden sm:inline">导出报表</span>
                 </button>
-              </form>
+              </div>
+
+              <div class="h-4 w-[1px] bg-slate-200 hidden sm:block shrink-0"></div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div
+                  title={`${user.name} (${user.username}) · ${ROLE_SCOPE_BADGE[user.role]}`}
+                  class="flex items-center gap-2 bg-slate-50 border border-[#DCDFE6] rounded-md px-2.5 h-8 whitespace-nowrap shrink-0"
+                >
+                  <span class="w-5 h-5 rounded-full bg-[#1E3A8A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                    {user.name.slice(0, 1)}
+                  </span>
+                  {user.name !== ROLE_LABELS[user.role] && (
+                    <span class="text-xs font-medium text-[#303133] hidden md:inline">{user.name}</span>
+                  )}
+                  <span class="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-[#1E3A8A] font-medium">
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                </div>
+
+                <form method="post" action="/logout" class="m-0 shrink-0">
+                  <button
+                    type="submit"
+                    class="h-8 px-3 rounded-md border border-[#DCDFE6] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs text-[#606266] whitespace-nowrap transition-colors"
+                  >
+                    退出
+                  </button>
+                </form>
+              </div>
             </div>
           </header>
 
